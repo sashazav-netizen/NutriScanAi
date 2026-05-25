@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>NutriScan AI - ניתוח תזונה חכם</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080b12; --bg2:#0d1120; --bg3:#111827;
+  --card:rgba(255,255,255,0.06); --border:rgba(255,255,255,0.08); --border2:rgba(255,255,255,0.13);
+  --text:#f0f4ff; --text2:rgba(240,244,255,0.6); --text3:rgba(240,244,255,0.35);
+  --green:#10b981; --blue:#3b82f6; --amber:#f59e0b; --red:#ef4444; --purple:#8b5cf6; --pink:#ec4899;
+  --tab-h:70px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Heebo',sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;position:relative}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.shake{animation:shake 0.3s ease-in-out 0s 2;}
+.header{position:sticky;top:0;z-index:50;background:rgba(8,11,18,0.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.logo-wrap{display:flex;align-items:center;gap:10px}
+.logo-icon{width:38px;height:38px;background:linear-gradient(135deg,var(--green),var(--blue));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;position:relative}
+.info-trigger{cursor:pointer;transition:transform 0.2s;display:inline-flex;align-items:center;justify-content:center;margin-right:4px}
+.info-trigger:hover{transform:scale(1.1)}
+.logo-text{font-size:20px;font-weight:900;background:linear-gradient(135deg,var(--green),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-sub{font-size:11px;color:var(--text3);margin-top:1px}
+.header-right{display:flex;align-items:center;gap:10px}
+.status-dot{width:12px;height:12px;border-radius:50%;background:var(--text3);transition:background 0.3s}
+.status-dot.green{background:var(--green);box-shadow:0 0 6px var(--green)}
+.status-dot.amber{background:var(--amber);box-shadow:0 0 6px var(--amber)}
+.status-dot.red{background:var(--red);box-shadow:0 0 6px var(--red)}
+.header-btn{background:var(--card);border:1px solid var(--border2);border-radius:10px;padding:8px 14px;color:var(--text2);font-family:'Heebo',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s}
+.header-btn:hover{border-color:var(--green);color:var(--green)}
+.api-key-bar{background:rgba(0,0,0,0.4);border-bottom:1px solid var(--border);padding:8px 18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.api-key-bar input{flex:2;min-width:120px;background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:12px;font-family:monospace}
+.api-key-bar input::placeholder{color:var(--text3);font-size:11px}
+.api-key-bar button{background:var(--green);border:none;border-radius:8px;padding:8px 16px;color:#fff;font-size:12px;font-weight:600;cursor:pointer}
+.api-key-bar .api-info-btn{background:#8b5cf6}
+.api-key-bar .status{font-size:11px;color:var(--text3);white-space:nowrap}
+.demo-badge{background:rgba(245,158,11,0.2);border:1px solid rgba(245,158,11,0.3);border-radius:20px;padding:4px 12px;font-size:11px;color:var(--amber);display:inline-flex;align-items:center;gap:6px;margin-left:8px}
+.demo-badge.active{background:rgba(16,185,129,0.2);border-color:rgba(16,185,129,0.3);color:var(--green)}
+.plan-strip{background:rgba(8,11,18,0.7);border-bottom:1px solid var(--border);padding:10px 18px;flex-shrink:0}
+.plan-label{font-size:11px;color:var(--text3);margin-bottom:7px;font-weight:600;letter-spacing:.5px}
+.plan-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.plan-scroll::-webkit-scrollbar{display:none}
+.plan-chip{flex-shrink:0;border-radius:20px;padding:6px 14px;font-family:'Heebo',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--text2);transition:all .2s;white-space:nowrap}
+.plan-chip.active{border-color:var(--chip-color,var(--green));color:var(--chip-color,var(--green));background:color-mix(in srgb,var(--chip-color,var(--green)) 12%,transparent)}
+.profile-panel{background:rgba(8,11,18,0.98);border-bottom:1px solid var(--border2);padding:16px 18px}
+.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.content{flex:1;overflow-y:auto;padding:16px 16px calc(var(--tab-h) + 16px);scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.app-footer{background:rgba(8,11,18,0.95);border-top:1px solid var(--border);padding:12px 20px 82px;text-align:center;flex-shrink:0}
+.copyright{font-size:10px;color:var(--text3);line-height:1.5}
+.copyright a{color:var(--green);text-decoration:none}
+.heart{color:var(--red);display:inline-block;animation:pulse 1.5s ease infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.footer-buttons{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.footer-buttons button{background:transparent;border:1px solid var(--border2);border-radius:20px;padding:5px 12px;font-size:11px;color:var(--text2);cursor:pointer;transition:all .2s;font-family:'Heebo',sans-serif}
+.footer-buttons button:hover{border-color:var(--green);color:var(--green)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px}
+.card-title{font-size:16px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card-sub{font-size:13px;color:var(--text2);margin-bottom:14px;line-height:1.6}
+.btn{width:100%;border:none;border-radius:12px;padding:13px 20px;font-family:'Heebo',sans-serif;font-size:15px;font-weight:700;color:#fff;cursor:pointer;transition:opacity .2s,transform .1s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-green{background:linear-gradient(135deg,#10b981,#059669)}
+.btn-blue{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+.btn-amber{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.btn-sm{width:auto;padding:7px 14px;font-size:13px;border-radius:9px}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--text2)}
+.btn-outline:hover{border-color:var(--green);color:var(--green)}
+.input,.textarea,.select{width:100%;background:rgba(255,255,255,0.06);border:1px solid var(--border2);border-radius:11px;padding:11px 14px;color:var(--text);font-family:'Heebo',sans-serif;font-size:14px;outline:none;transition:border-color .2s}
+.input:focus,.textarea:focus,.select:focus{border-color:var(--green)}
+.textarea{resize:vertical;min-height:85px}
+.input-label{font-size:12px;color:var(--text3);font-weight:600;margin-bottom:5px;letter-spacing:.3px}
+.divider{display:flex;align-items:center;gap:12px;margin:14px 0;color:var(--text3);font-size:12px}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.tag{display:inline-flex;align-items:center;gap:4px;border-radius:7px;padding:3px 10px;font-size:12px;font-weight:700;border:1px solid}
+.tag-green{background:rgba(16,185,129,.13);color:var(--green);border-color:rgba(16,185,129,.25)}
+.tag-amber{background:rgba(245,158,11,.13);color:var(--amber);border-color:rgba(245,158,11,.25)}
+.tag-red{background:rgba(239,68,68,.13);color:var(--red);border-color:rgba(239,68,68,.25)}
+.tag-blue{background:rgba(59,130,246,.13);color:var(--blue);border-color:rgba(59,130,246,.25)}
+.tag-purple{background:rgba(139,92,246,.13);color:var(--purple);border-color:rgba(139,92,246,.25)}
+.macro-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.macro-cell{border-radius:12px;padding:12px 8px;text-align:center;border:1px solid}
+.macro-val{font-size:22px;font-weight:900;line-height:1}
+.macro-lbl{font-size:11px;color:var(--text3);margin-top:4px;font-weight:500}
+.ring-wrap{display:flex;align-items:center;gap:20px;margin-bottom:16px}
+.ring-info{flex:1}
+.ring-info-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.ring-info-label{font-size:13px;color:var(--text2)}
+.ring-info-val{font-size:15px;font-weight:800}
+.pbar-wrap{margin-bottom:11px}
+.pbar-header{display:flex;justify-content:space-between;margin-bottom:5px}
+.pbar-lbl{font-size:12px;color:var(--text2);font-weight:600}
+.pbar-val{font-size:12px;font-weight:700}
+.pbar-track{height:7px;background:rgba(255,255,255,.07);border-radius:4px;overflow:hidden}
+.pbar-fill{height:100%;border-radius:4px;transition:width .8s ease}
+.log-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start}
+.log-thumb{width:52px;height:52px;border-radius:10px;flex-shrink:0;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden}
+.log-thumb img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.log-body{flex:1;min-width:0}
+.log-name{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log-time{font-size:11px;color:var(--text3);margin-bottom:6px}
+.log-tags{display:flex;flex-wrap:wrap;gap:5px}
+.log-actions{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.log-actions button{background:none;border:none;color:var(--text3);cursor:pointer;font-size:17px;padding:2px;transition:color .2s}
+.log-actions button:hover{color:var(--green)}
+.log-actions .log-del:hover{color:var(--red)}
+.meal-time-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.06);border-radius:8px;padding:4px 10px;font-size:12px;color:var(--text2);font-weight:700;margin-bottom:8px}
+.meal-foods{margin:8px 0}
+.meal-food-item{font-size:13px;color:var(--text2);padding:3px 0;display:flex;align-items:center;gap:6px}
+.meal-food-dot{width:5px;height:5px;border-radius:50%;background:var(--green);flex-shrink:0}
+.meal-tip{font-size:12px;color:var(--green);background:rgba(16,185,129,.09);border-radius:8px;padding:7px 11px;margin-top:8px}
+.research-food-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.research-food-row:last-child{border-bottom:none}
+.research-food-name{font-weight:700;font-size:14px}
+.research-food-benefit{font-size:12px;color:var(--text2);margin-top:2px}
+.myth-card{background:rgba(255,255,255,.03);border-radius:11px;padding:12px;margin-bottom:10px;border:1px solid var(--border)}
+.myth-false{font-size:13px;color:var(--red);margin-bottom:5px}
+.myth-true{font-size:13px;color:var(--green)}
+.info-banner{border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13px;display:flex;gap:10px;align-items:flex-start;line-height:1.6}
+.info-banner-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.info-green{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.2)}
+.info-amber{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2)}
+.info-red{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2)}
+.info-blue{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.2)}
+.empty{text-align:center;padding:48px 20px;color:var(--text3)}
+.empty-icon{font-size:56px;margin-bottom:14px}
+.empty-title{font-size:16px;font-weight:700;color:var(--text2);margin-bottom:6px}
+.empty-desc{font-size:13px;line-height:1.7}
+.spinner-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:32px}
+.spinner{width:44px;height:44px;border:3px solid var(--border2);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner-text{font-size:14px;color:var(--text2)}
+.tab-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:var(--tab-h);background:rgba(8,11,18,0.97);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;z-index:100}
+.tab-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:none;cursor:pointer;color:var(--text3);font-family:'Heebo',sans-serif;font-size:10px;font-weight:600;transition:color .2s;padding:0;position:relative}
+.tab-btn.active{color:var(--green)}
+.tab-btn.active::before{content:'';position:absolute;top:0;left:20%;right:20%;height:2px;background:var(--green);border-radius:0 0 3px 3px}
+.tab-icon{font-size:20px}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.section-title{font-size:15px;font-weight:800}
+.sep{height:1px;background:var(--border);margin:12px 0}
+.item-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)}
+.item-row:last-child{border-bottom:none}
+.item-row-name{font-size:14px;font-weight:600}
+.item-row-meta{font-size:12px;color:var(--text2);margin-top:2px}
+.item-row-cal{font-size:14px;font-weight:800;color:var(--amber)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.result-items-list{margin-bottom:14px}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.65);backdrop-filter:blur(6px);z-index:500;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s ease}
+.modal-overlay.show{opacity:1;pointer-events:all}
+.modal-sheet{background:#111827;border:1px solid rgba(255,255,255,0.1);border-radius:24px 24px 0 0;padding:28px 22px 36px;width:100%;max-width:480px;transform:translateY(30px);transition:transform .28s ease}
+.modal-overlay.show .modal-sheet{transform:translateY(0)}
+.modal-handle{width:40px;height:4px;background:rgba(255,255,255,0.12);border-radius:2px;margin:0 auto 20px}
+.modal-icon{font-size:44px;text-align:center;margin-bottom:10px}
+.modal-title{font-size:18px;font-weight:800;text-align:center;margin-bottom:6px}
+.modal-desc{font-size:13px;color:var(--text2);text-align:center;line-height:1.7;margin-bottom:22px;white-space:pre-line}
+.modal-btns{display:flex;flex-direction:column;gap:10px}
+.modal-btn-del{width:100%;padding:14px;background:rgba(100,100,100,.15);border:1px solid rgba(150,150,150,.35);border-radius:13px;color:var(--text2);font-family:'Heebo',sans-serif;font-size:15px;font-weight:800;cursor:pointer}
+.modal-btn-del:hover{background:rgba(150,150,150,.25)}
+.modal-btn-cancel{width:100%;padding:14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:13px;color:var(--text2);font-family:'Heebo',sans-serif;font-size:15px;font-weight:700;cursor:pointer}
+.modal-btn-cancel:hover{background:rgba(255,255,255,.1)}
+.error-card{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.25);border-radius:16px;padding:20px 18px;display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+.error-card-icon{font-size:32px;flex-shrink:0}
+.error-card-title{font-size:16px;font-weight:800;color:var(--red);margin-bottom:4px}
+.error-card-msg{font-size:13px;color:var(--text2);line-height:1.6}
+.error-card-retry{margin-top:12px;padding:9px 18px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);border-radius:9px;color:var(--red);font-family:'Heebo',sans-serif;font-size:13px;font-weight:700;cursor:pointer}
+.error-card-retry:hover{background:rgba(239,68,68,.25)}
+.toast{position:fixed;top:80px;left:50%;transform:translateX(-50%) translateY(-20px);background:rgba(15,20,35,0.97);border:1px solid var(--border2);border-radius:14px;padding:14px 20px;display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;color:var(--text);z-index:999;min-width:260px;max-width:360px;box-shadow:0 8px 32px rgba(0,0,0,0.5);opacity:0;transition:opacity .25s ease,transform .25s ease;pointer-events:none;backdrop-filter:blur(20px)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast-icon{font-size:22px;flex-shrink:0}
+.toast-body{flex:1}
+.toast-title{font-size:14px;font-weight:800;margin-bottom:2px}
+.toast-msg{font-size:12px;color:var(--text2);font-weight:400}
+.toast.toast-error{border-color:rgba(239,68,68,.4);background:rgba(20,8,8,0.97)}
+.toast.toast-success{border-color:rgba(16,185,129,.4);background:rgba(8,20,14,0.97)}
+.toast.toast-warn{border-color:rgba(245,158,11,.4);background:rgba(20,16,8,0.97)}
+.toast.toast-info{border-color:rgba(59,130,246,.4);background:rgba(8,12,24,0.97)}
+.activity-hero{background:linear-gradient(135deg,rgba(16,185,129,.15),rgba(59,130,246,.1));border:1px solid rgba(16,185,129,.25);border-radius:20px;padding:22px 18px;margin-bottom:14px;text-align:center}
+.steps-big{font-size:56px;font-weight:900;line-height:1;color:var(--green);letter-spacing:-2px}
+.steps-label{font-size:14px;color:var(--text2);margin-top:4px;font-weight:600}
+.steps-sub{font-size:12px;color:var(--text3);margin-top:2px}
+.steps-pbar-track{height:10px;background:rgba(255,255,255,.07);border-radius:5px;overflow:hidden;margin:14px 0 6px}
+.steps-pbar-fill{height:100%;border-radius:5px;background:linear-gradient(90deg,var(--green),#34d399);transition:width 1s ease}
+.steps-pbar-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--text3)}
+.steps-input-row{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:flex-end}
+.quick-steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.quick-step-btn{flex:1;min-width:60px;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.2);border-radius:9px;padding:8px 6px;color:var(--green);font-family:'Heebo',sans-serif;font-size:12px;font-weight:700;cursor:pointer;text-align:center}
+.quick-step-btn:hover{background:rgba(16,185,129,.2)}
+.water-meter{display:flex;gap:5px;margin:10px 0;align-items:flex-end}
+.water-cup{flex:1;border-radius:4px 4px 6px 6px;height:32px;border:1px solid rgba(59,130,246,.3);background:rgba(59,130,246,.08);cursor:pointer;position:relative;overflow:hidden}
+.water-cup.filled{background:rgba(59,130,246,.5);border-color:rgba(59,130,246,.7)}
+.water-cup-fill{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,#3b82f6,#60a5fa);transition:height .4s ease}
+.burned-banner{background:linear-gradient(135deg,rgba(239,68,68,.12),rgba(245,158,11,.08));border:1px solid rgba(239,68,68,.2);border-radius:14px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.burned-icon{font-size:32px}
+.burned-val{font-size:28px;font-weight:900;color:var(--red);line-height:1}
+.burned-label{font-size:11px;color:var(--text3);margin-top:2px}
+.burned-detail{font-size:12px;color:var(--text2);margin-top:4px}
+.streak-row{display:flex;align-items:center;justify-content:space-between}
+.streak-flame{font-size:42px;animation:flamePulse 2s ease-in-out infinite}
+@keyframes flamePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.streak-num{font-size:48px;font-weight:900;color:var(--amber);line-height:1}
+.streak-label{font-size:13px;color:var(--text2);margin-top:2px}
+.streak-days-scroll{overflow-x:auto;margin-top:12px;padding-bottom:4px}
+.streak-days{display:flex;gap:4px;min-width:max-content}
+.streak-day{width:42px;height:42px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;font-weight:700;border:1px solid var(--border);color:var(--text3);gap:2px;flex-shrink:0;cursor:pointer;transition:all 0.2s}
+.streak-day:hover{background:rgba(255,255,255,0.05);transform:scale(1.02)}
+.streak-day.done{background:rgba(251,191,36,.15);border-color:rgba(251,191,36,.4);color:#fbbf24}
+.streak-day.today{border-color:var(--green);color:#34d399;background:rgba(16,185,129,.15);border-width:2px}
+.weekly-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
+.weekly-summary-item{background:rgba(255,255,255,.04);border-radius:12px;padding:12px 6px}
+.weekly-summary-val{font-size:18px;font-weight:800;color:var(--green)}
+.weekly-summary-label{font-size:10px;color:var(--text3);margin-top:4px}
+.tip-card{background:linear-gradient(135deg,rgba(139,92,246,.1),rgba(59,130,246,.05));border:1px solid rgba(139,92,246,.2);border-radius:12px;padding:12px;margin-top:12px;display:flex;align-items:center;gap:10px}
+.tip-icon{font-size:20px}
+.tip-text{font-size:12px;color:var(--text2);line-height:1.5;flex:1}
+.refresh-icon{cursor:pointer;transition:transform 0.2s;display:inline-flex;margin-left:8px}
+.refresh-icon:hover{transform:rotate(90deg)}
+.weight-item-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 16px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+.weight-value{font-weight:700;font-size:18px}
+.weight-value span{font-size:13px;color:var(--text3)}
+.weight-date{font-size:12px;color:var(--text3);margin-top:2px}
+.weight-delete{background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px;padding:8px;transition:color .2s;display:flex;align-items:center;justify-content:center}
+.weight-delete:hover{color:var(--red)}
+.current-weight-card{background:linear-gradient(135deg,rgba(16,185,129,.1),rgba(59,130,246,.05));border:1px solid rgba(16,185,129,.2);border-radius:16px;padding:16px;margin-bottom:14px;text-align:center}
+.current-weight-label{font-size:12px;color:var(--text3);margin-bottom:4px}
+.current-weight-value{font-size:36px;font-weight:900;color:var(--green)}
+.current-weight-date{font-size:11px;color:var(--text3);margin-top:4px}
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
+.detail-row:last-child{border-bottom:none}
+.detail-icon{font-size:20px;width:36px}
+.detail-label{font-size:13px;color:var(--text2);flex:1}
+.detail-value{font-size:15px;font-weight:700}
+.detail-progress{width:100%;height:6px;background:rgba(255,255,255,.1);border-radius:3px;margin-top:8px;overflow:hidden}
+.detail-progress-fill{height:100%;border-radius:3px;transition:width 0.3s}
+.goal-badge{background:rgba(16,185,129,.15);color:var(--green);padding:8px 16px;border-radius:20px;font-size:13px;font-weight:700;text-align:center;margin-top:8px}
+/* BAR CHART */
+.bar-chart-wrap{overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:110px;min-width:max-content;padding:0 2px}
+.bar-col{display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;width:38px}
+.bar-fill{width:26px;border-radius:5px 5px 0 0;transition:height .6s ease;min-height:3px;position:relative;cursor:pointer}
+.bar-fill:hover{filter:brightness(1.2)}
+.bar-val{font-size:8px;color:var(--text3);font-weight:700;white-space:nowrap}
+.bar-date{font-size:8px;color:var(--text3);white-space:nowrap;text-align:center;line-height:1.2}
+.bar-legend{display:flex;gap:14px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+.bar-legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.bar-legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.chart-tabs{display:flex;gap:6px;margin-bottom:12px}
+.chart-tab{flex:1;padding:6px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:8px;font-size:11px;font-weight:700;color:var(--text3);cursor:pointer;text-align:center;transition:all .2s;font-family:'Heebo',sans-serif}
+.chart-tab.active{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.3);color:var(--green)}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="toast" id="toast"><div class="toast-icon" id="toastIcon">⚠️</div><div class="toast-body"><div class="toast-title" id="toastTitle"></div><div class="toast-msg" id="toastMsg"></div></div></div>
+
+<div class="modal-overlay" id="modalOverlay"><div class="modal-sheet"><div class="modal-handle"></div><div class="modal-icon" id="modalIcon">🗑️</div><div class="modal-title" id="modalTitle">מחיקת רשומה</div><div class="modal-desc" id="modalDesc">האם אתה בטוח?</div><div class="modal-btns"><button class="modal-btn-del" id="modalConfirmBtn">מחק</button><button class="modal-btn-cancel" id="modalCancelBtn">ביטול</button></div></div></div>
+
+<div class="modal-overlay" id="editModalOverlay"><div class="modal-sheet"><div class="modal-handle"></div><div class="modal-icon">✏️</div><div class="modal-title">עריכת ארוחה</div><div style="margin-bottom:16px"><div class="input-label">שם הארוחה</div><input class="input" id="editDishName" placeholder="שם הארוחה"><div class="input-label" style="margin-top:12px">קלוריות</div><input class="input" type="number" id="editCalories" placeholder="קלוריות"><div class="input-label" style="margin-top:12px">חלבון (גרם)</div><input class="input" type="number" id="editProtein" placeholder="חלבון"><div class="input-label" style="margin-top:12px">פחמימות (גרם)</div><input class="input" type="number" id="editCarbs" placeholder="פחמימות"><div class="input-label" style="margin-top:12px">שומן (גרם)</div><input class="input" type="number" id="editFat" placeholder="שומן"></div><div class="modal-btns"><button class="modal-btn-del" id="editSaveBtn" style="background:rgba(16,185,129,.15);color:var(--green);border-color:rgba(16,185,129,.35)">💾 שמור שינויים</button><button class="modal-btn-cancel" id="editCancelBtn">ביטול</button></div></div></div>
+
+<div class="modal-overlay" id="dayModalOverlay"><div class="modal-sheet"><div class="modal-handle"></div><div class="modal-icon" id="dayModalIcon">📅</div><div class="modal-title" id="dayModalTitle">פירוט יומי</div><div id="dayModalContent" style="margin-bottom:16px"></div><div class="modal-btns"><button class="modal-btn-del" id="editDayBtn" style="background:rgba(59,130,246,.15);color:var(--blue);border-color:rgba(59,130,246,.35)">✏️ ערוך יום זה</button><button class="modal-btn-cancel" id="dayModalCloseBtn">סגור</button></div></div></div>
+
+<div class="api-key-bar">
+  <input type="password" id="apiKeyInput" placeholder="הזן מפתח API של Anthropic (Claude)">
+  <button id="saveApiKeyBtn">💾 שמור</button>
+  <button id="removeApiKeyBtn" style="background:#ef4444;">🗑️ הסר</button>
+  <button id="getApiKeyBtn" class="api-info-btn">🔑 קבל API</button>
+  <span class="status" id="apiStatus"></span>
+  <span class="demo-badge" id="demoBadge">🎯 מצב דמו פעיל</span>
+</div>
+
+<header class="header">
+  <div class="logo-wrap">
+    <div class="logo-icon">🥗<span class="info-trigger" id="plansInfoTrigger">ⓘ</span></div>
+    <div><div class="logo-text">NutriScan AI</div><div class="logo-sub">מנתח תזונה חכם</div></div>
+  </div>
+  <div class="header-right">
+    <div class="status-dot" id="statusDot"></div>
+    <button class="header-btn" id="profileToggleBtn">⚙️ פרופיל</button>
+  </div>
+</header>
+
+<div class="profile-panel" id="profilePanel" style="display:none">
+  <div class="section-header" style="margin-bottom:14px">
+    <div class="section-title">👤 הפרופיל שלי</div>
+    <span id="bmiLabel" class="tag tag-green" style="font-size:12px">BMI: --</span>
+  </div>
+  <div class="profile-grid">
+    <div><div class="input-label">משקל (ק"ג)</div><input class="input" type="number" id="pWeight" value="80" min="30" max="300"></div>
+    <div><div class="input-label">גובה (ס"מ)</div><input class="input" type="number" id="pHeight" value="175" min="100" max="250"></div>
+    <div><div class="input-label">גיל</div><input class="input" type="number" id="pAge" value="30" min="10" max="120"></div>
+    <div><div class="input-label">מין</div><select class="select" id="pGender"><option value="male">זכר</option><option value="female">נקבה</option></select></div>
+  </div>
+  <div style="margin-top:12px">
+    <div class="input-label">🎯 יעד קלורי מותאם אישית (אופציונלי)</div>
+    <input class="input" type="number" id="customTarget" placeholder="השאר ריק לחישוב אוטומטי" min="1200" max="4000">
+    <div style="font-size:10px;color:var(--text3);margin-top:4px">אם תמלא ערך – הוא יחליף את החישוב האוטומטי</div>
+  </div>
+  <div class="info-banner info-blue" style="margin-top:12px;margin-bottom:0">
+    <div class="info-banner-icon">🎯</div>
+    <div>יעד קלוריות יומי: <strong id="targetCalLabel">--</strong> קל' &nbsp;|&nbsp;
+      <span id="bmrInfo" style="cursor:pointer;border-bottom:1px dotted var(--text3)">⚡ קצב חילוף חומרים (BMR)</span>: <strong id="bmrLabel">--</strong> קל'
+    </div>
+  </div>
+</div>
+
+<div class="plan-strip">
+  <div class="plan-label">📋 בחר תוכנית תזונה - לחץ על התוכנית המתאימה לך</div>
+  <div class="plan-scroll" id="planScroll"></div>
+</div>
+
+<div class="content" id="mainContent">
+  <!-- TAB: SCAN -->
+  <div class="tab-content active" id="tab-scan">
+    <div class="card">
+      <div class="card-title">📸 סרוק ארוחה</div>
+      <div id="imagePreviewWrap" style="display:none;margin-bottom:14px;position:relative;border-radius:14px;overflow:hidden">
+        <img id="imagePreviewEl" src="" alt="preview" style="width:100%;max-height:240px;object-fit:cover;display:block">
+        <button id="clearImageBtn" style="position:absolute;top:8px;left:8px;background:rgba(0,0,0,0.7);border:none;border-radius:20px;padding:5px 12px;color:#fff;font-size:12px;cursor:pointer;font-weight:700;font-family:'Heebo',sans-serif">✕ הסר</button>
+        <div id="compressStatus" style="position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,0.6);border-radius:20px;padding:4px 12px;font-size:10px;color:var(--green);display:none">⏳ מכין תמונה...</div>
+      </div>
+      <div id="imagePickerWrap" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+        <button id="cameraBtn" style="background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);border-radius:13px;padding:18px 10px;color:var(--green);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;font-family:'Heebo',sans-serif;font-size:13px;font-weight:700"><span style="font-size:32px">📷</span>צלם תמונה</button>
+        <button id="galleryBtn" style="background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.25);border-radius:13px;padding:18px 10px;color:var(--blue);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;font-family:'Heebo',sans-serif;font-size:13px;font-weight:700"><span style="font-size:32px">🖼️</span>בחר מגלריה</button>
+      </div>
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none">
+      <input type="file" id="galleryInput" accept="image/*" style="display:none">
+      <div class="divider">או תאר בטקסט</div>
+      <div style="margin-bottom:14px"><div class="input-label">תאר את הארוחה</div><textarea class="textarea" id="textInput" placeholder="למשל: שניצל עם אורז ועגבניות שרי, כוס מיץ תפוז..."></textarea></div>
+      <button class="btn btn-green" id="analyzeBtn">🔍 נתח עכשיו</button>
+      <button class="btn btn-amber" id="suggestMealBtn" style="margin-top:10px">💡 הצע ארוחה</button>
+    </div>
+    <div id="scanLoading" style="display:none"><div class="spinner-wrap"><div class="spinner"></div><div class="spinner-text">מנתח את הארוחה...</div></div></div>
+    <div id="analysisResult" style="display:none"></div>
+    <div id="tipOfDay" class="tip-card"></div>
+  </div>
+
+  <!-- TAB: LOG -->
+  <div class="tab-content" id="tab-log">
+    <div class="card" id="summaryCard">
+      <div class="card-title">📊 סיכום יומי</div>
+      <div class="ring-wrap">
+        <div style="flex-shrink:0;position:relative;width:120px;height:120px">
+          <svg width="120" height="120" viewBox="0 0 120 120" style="transform:rotate(-90deg)">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="10"/>
+            <circle id="ringCircle" cx="60" cy="60" r="50" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" style="transition:stroke-dashoffset 1s ease,stroke .4s ease"/>
+          </svg>
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+            <div style="font-size:24px;font-weight:900" id="ringConsumed">0</div>
+            <div style="font-size:10px;color:var(--text3)" id="ringTarget">מתוך -- קל'</div>
+          </div>
+        </div>
+        <div class="ring-info">
+          <div class="ring-info-row"><span class="ring-info-label">נאכל</span><span class="ring-info-val" id="totalCal" style="color:var(--amber)">0 קל'</span></div>
+          <div class="ring-info-row"><span class="ring-info-label">נותרו</span><span class="ring-info-val" id="remainCal" style="color:var(--green)">-- קל'</span></div>
+          <div class="ring-info-row"><span class="ring-info-label">יעד</span><span class="ring-info-val" id="targetCal" style="color:var(--text2)">-- קל'</span></div>
+        </div>
+      </div>
+      <div class="pbar-wrap"><div class="pbar-header"><span class="pbar-lbl">🥩 חלבון</span><span class="pbar-val" id="proteinVal" style="color:var(--blue)">0g</span></div><div class="pbar-track"><div class="pbar-fill" id="proteinBar" style="width:0%;background:var(--blue)"></div></div></div>
+      <div class="pbar-wrap"><div class="pbar-header"><span class="pbar-lbl">🌾 פחמימות</span><span class="pbar-val" id="carbsVal" style="color:var(--purple)">0g</span></div><div class="pbar-track"><div class="pbar-fill" id="carbsBar" style="width:0%;background:var(--purple)"></div></div></div>
+      <div class="pbar-wrap"><div class="pbar-header"><span class="pbar-lbl">🥑 שומן</span><span class="pbar-val" id="fatVal" style="color:var(--red)">0g</span></div><div class="pbar-track"><div class="pbar-fill" id="fatBar" style="width:0%;background:var(--red)"></div></div></div>
+    </div>
+    <div id="logLimitWarning" style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:11px;color:var(--amber);text-align:center;display:none">⚠️ היומן מוגבל ל-30 ארוחות – גבה את הנתונים שלך</div>
+    <div id="logList"></div>
+  </div>
+
+  <!-- TAB: WEIGHT -->
+  <div class="tab-content" id="tab-weight">
+    <div class="card">
+      <div class="card-title">⚖️ מעקב משקל</div>
+      <div style="display:flex;gap:10px;align-items:flex-end">
+        <div style="flex:1"><div class="input-label">משקל היום (ק"ג)</div><input class="input" type="number" id="weightInput" placeholder="79.5" step="0.1"></div>
+        <button class="btn btn-green btn-sm" id="addWeightBtn" style="flex-shrink:0">הוסף</button>
+      </div>
+    </div>
+    <div id="currentWeightCard" class="current-weight-card" style="display:none">
+      <div class="current-weight-label">המשקל הנוכחי שלך</div>
+      <div class="current-weight-value" id="currentWeightValue">--</div>
+      <div class="current-weight-date" id="currentWeightDate">--</div>
+    </div>
+    <div class="card" id="weightChartCard" style="display:none">
+      <div class="card-title">📊 גרף התקדמות</div>
+      <div class="chart-tabs">
+        <button class="chart-tab active" data-metric="weight" id="chartTabWeight">⚖️ משקל</button>
+        <button class="chart-tab" data-metric="calories" id="chartTabCal">🔥 קלוריות</button>
+        <button class="chart-tab" data-metric="steps" id="chartTabSteps">👟 צעדים</button>
+      </div>
+      <div class="bar-chart-wrap">
+        <div class="bar-chart" id="barChart"></div>
+      </div>
+      <div class="bar-legend" id="barLegend"></div>
+      <div class="sep"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center">
+        <div><div style="font-size:11px;color:var(--text3)">התחלה</div><div style="font-weight:800;font-size:16px" id="wStart">--</div></div>
+        <div><div style="font-size:11px;color:var(--text3)">עכשיו</div><div style="font-weight:800;font-size:16px;color:var(--green)" id="wNow">--</div></div>
+        <div><div style="font-size:11px;color:var(--text3)">שינוי</div><div style="font-weight:800;font-size:16px" id="wDiff">--</div></div>
+      </div>
+    </div>
+    <div id="weightList"></div>
+  </div>
+
+  <!-- TAB: ACTIVITY (Score Ring removed) -->
+  <div class="tab-content" id="tab-activity">
+    <div class="activity-hero"><div class="steps-big" id="stepsCount">0</div><div class="steps-label">צעדים היום</div><div class="steps-sub" id="stepsGoalLabel">יעד: 10,000 צעדים</div><div class="steps-pbar-track"><div class="steps-pbar-fill" id="stepsPbar" style="width:0%"></div></div><div class="steps-pbar-labels"><span>0</span><span id="stepsGoalEnd">10,000</span></div></div>
+    <div class="burned-banner"><div><div class="burned-val" id="burnedCal">0</div><div class="burned-label">קלוריות נשרפו מהליכה</div><div class="burned-detail" id="burnedDetail">הוסף צעדים לחישוב</div></div><div class="burned-icon">🔥</div></div>
+    <div class="card"><div class="card-title">👟 הוספת צעדים</div><div class="steps-input-row"><div><div class="input-label">מספר צעדים</div><input class="input" type="number" id="stepsInput" placeholder="2000" min="1" max="99999"></div><div><div class="input-label">יעד יומי</div><input class="input" type="number" id="stepsGoalInput" placeholder="10000" value="10000"></div><button class="btn btn-green btn-sm" id="addStepsBtn">הוסף</button></div><div class="quick-steps"><button class="quick-step-btn" data-steps="1000">+1,000</button><button class="quick-step-btn" data-steps="2000">+2,000</button><button class="quick-step-btn" data-steps="5000">+5,000</button><button class="quick-step-btn" data-steps="10000">+10,000</button></div><button class="btn btn-outline" id="resetStepsBtn" style="margin-top:10px;padding:9px">🔄 איפוס צעדים יומי</button></div>
+    <div class="card"><div class="card-title">💧 מד מים</div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div><span style="font-size:32px;font-weight:900;color:var(--blue)" id="waterAmount">0</span><span style="font-size:14px;color:var(--text2);margin-right:6px"> מ"ל</span></div><div><div style="font-size:11px;color:var(--text3)">יעד יומי</div><div style="font-size:16px;font-weight:800;color:var(--blue)">2,500 מ"ל</div></div></div><div class="water-meter" id="waterMeter"></div><div style="font-size:11px;color:var(--text3);text-align:center;margin-bottom:12px">לחץ על כוס להוספת 250 מ"ל</div><div style="display:flex;gap:8px"><button class="btn btn-blue btn-sm" data-water="250" style="flex:1">+250 מ"ל</button><button class="btn btn-blue btn-sm" data-water="500" style="flex:1">+500 מ"ל</button><button class="btn btn-outline btn-sm" id="resetWaterBtn" style="flex:1">איפוס</button></div></div>
+    <div class="card"><div class="card-title">🔥 רצף יומי</div><div class="streak-row"><div><div class="streak-num" id="streakNum">0</div><div class="streak-label">ימים ברצף</div></div><div class="streak-flame">🔥</div></div><div class="streak-days-scroll"><div class="streak-days" id="streakDays"></div></div><div class="info-banner info-amber" style="margin-top:12px"><div class="info-banner-icon">💡</div><div>רצף נספר כשאתה עומד ב-80% מיעד הצעדים.<br>🔍 לחץ על כל יום לפרטים מלאים</div></div></div>
+    <div class="card"><div class="card-title">📊 סיכום שבועי</div><div class="weekly-summary" id="weeklySummary"></div></div>
+  </div>
+
+  <!-- TAB: PLAN -->
+  <div class="tab-content" id="tab-plan"><div class="card"><div class="card-title">🗓️ תוכנית ארוחות יומית</div><div class="card-sub">תוכנית מותאמת אישית לפי התוכנית הנבחרת, הפרופיל שלך ויעדי הקלוריות.</div><button class="btn btn-blue" id="planBtn">✨ צור תוכנית</button></div><div id="planLoading" style="display:none"><div class="spinner-wrap"><div class="spinner"></div><div class="spinner-text">מכין תוכנית אישית...</div></div></div><div id="planResult"></div></div>
+
+  <!-- TAB: RESEARCH -->
+  <div class="tab-content" id="tab-research"><div class="card"><div class="card-title">🔬 מחקר תזונתי</div><div class="card-sub">ניתוח מבוסס מחקר עדכני: מזונות מומלצים, מה להימנע, מיתוסים ועובדות.</div><button class="btn btn-green" id="researchBtn">🔬 הפעל מחקר</button></div><div id="researchLoading" style="display:none"><div class="spinner-wrap"><div class="spinner"></div><div class="spinner-text">חוקר ומנתח נתונים...</div></div></div><div id="researchResult"></div></div>
+</div>
+
+<nav class="tab-bar">
+  <button class="tab-btn active" data-tab="scan"><span class="tab-icon">📸</span>סריקה</button>
+  <button class="tab-btn" data-tab="log"><span class="tab-icon">📋</span>יומן</button>
+  <button class="tab-btn" data-tab="weight"><span class="tab-icon">⚖️</span>משקל</button>
+  <button class="tab-btn" data-tab="activity"><span class="tab-icon">🏃</span>פעילות</button>
+  <button class="tab-btn" data-tab="plan"><span class="tab-icon">🗓️</span>תוכנית</button>
+  <button class="tab-btn" data-tab="research"><span class="tab-icon">🔬</span>מחקר</button>
+</nav>
+
+<footer class="app-footer">
+  <div class="copyright">
+    © 2025-2026 NutriScan AI | כל הזכויות שמורות לאלכסנדר זבודיסקר<br>
+    <span style="font-size:10px">🎯 נוצר ב-<span class="heart">❤️</span> כדי לעזור לך לאכול בריא יותר</span><br>
+    <span style="font-size:9px;opacity:0.6">התוכן מופק על ידי AI ואינו מהווה ייעוץ רפואי | יש להתייעץ עם דיאטן קליני</span>
+  </div>
+  <div class="footer-buttons">
+    <button id="exportDataBtn">📥 ייצוא נתונים</button>
+    <button id="importDataBtn">📤 ייבוא נתונים</button>
+    <button id="backupCloudBtn">💾 גיבוי לענן</button>
+    <button id="resetAllDataBtn" style="color:var(--red);border-color:rgba(239,68,68,.3)">🗑️ איפוס הכל</button>
+  </div>
+</footer>
+</div>
+
+<script>
+const PLANS = [
+  {id:'lose', label:'ירידה במשקל', icon:'🔥', color:'#ef4444', deficit:-500,
+   fullDesc:'🔥 תוכנית לירידה במשקל\n• גרעון קלורי של 500 קלוריות ליום\n• דגש על חלבון וירקות\n• ירידה איטית ובטוחה (0.5-1 ק"ג לשבוע)\n• מומלץ לשלב עם פעילות גופנית'},
+  {id:'maintain', label:'שמירת משקל', icon:'⚖️', color:'#f59e0b', deficit:0,
+   fullDesc:'⚖️ תוכנית לשמירת משקל\n• איזון קלורי מול ההוצאה האנרגטית\n• תפריט מאוזן ומגוון\n• דגש על הרגלי אכילה בריאים\n• מתאים לאחר סיום ירידה במשקל'},
+  {id:'gain', label:'עלייה במסה', icon:'💪', color:'#10b981', deficit:300,
+   fullDesc:'💪 תוכנית לעלייה במסה\n• תוספת של 300 קלוריות ליום\n• דגש על חלבון איכותי בכל ארוחה\n• מתאים למתאמנים לבניית שריר\n• שילוב פחמימות מורכבות לאנרגיה'},
+  {id:'keto', label:'קטוגנית', icon:'🥑', color:'#8b5cf6', deficit:-300,
+   fullDesc:'🥑 תוכנית קטוגנית\n• פחות מ-50 גרם פחמימה ליום\n• שומן בריא מהווה 70-75% מהקלוריות\n• כניסה למצב קטוזיס לשריפת שומנים\n• מתאים לבעלי סוכרת מסוג 2 באישור רופא'},
+  {id:'mediterranean', label:'ים תיכונית', icon:'🫒', color:'#3b82f6', deficit:-200,
+   fullDesc:'🫒 תזונה ים תיכונית\n• עשירה בשמן זית, דגים, ירקות וקטניות\n• מפחיתה סיכון למחלות לב וכלי דם\n• דלה בבשר אדום וסוכרים מעובדים\n• אחת הדיאטות הבריאות בעולם (מבוסס מחקר)'},
+  {id:'intermittent', label:'צום לסירוגין', icon:'⏰', color:'#ec4899', deficit:-400,
+   fullDesc:'⏰ צום לסירוגין (16:8)\n• צום של 16 שעות, אכילה בחלון של 8 שעות\n• משפר רגישות לאינסולין ושריפת שומנים\n• דגש על איכות המזון בחלון האכילה\n• מתאים למי שמתקשה בדיאטות מסורתיות'}
+];
+
+let state = {
+  plan: 'lose',
+  profile: { weight: 80, height: 175, age: 30, gender: 'male', customTarget: null },
+  mealLog: [], weightLog: [], activity: {},
+  imageBase64: null, imagePreview: null, _target: null, _bmr: null
+};
+let _modalCb = null, _editModalCb = null, _toastTimer = null, _lastAnalysis = null, apiKey = null;
+let _abortController = null;
+let _editingActivityDateKey = null;
+let _activeMetric = 'weight';
+const MEAL_CAP = 30;
+
+const TIPS = [
+  '💧 שתו כוס מים 30 דקות לפני הארוחה – זה מפחית צריכה קלורית ב-13%',
+  '🥗 הוסיפו ירקות לכל ארוחה – הם עשירים בסיבים וויטמינים',
+  '🍽️ אכלו לאט ולעסו היטב – המוח צריך 20 דקות להרגיש שובע',
+  '😴 שינה של 7-9 שעות קריטית לאיזון הורמוני רעב ושובע',
+  '🏃 10,000 צעדים ביום שורפים כ-400 קלוריות בממוצע',
+  '🥚 חלבון בארוחת בוקר מפחית תשוקה למתוק בהמשך היום',
+  '📱 רשמו מה אתם אוכלים – מודעות מובילה להרגלים בריאים יותר',
+  '🥑 שומן בריא (אבוקדו, שמן זית) חיוני לספיגת ויטמינים',
+  '🍎 חטיפו פירות במקום חטיפים מעובדים – סוכר טבעי וסיבים',
+  '🧘 הפחתת מתח משפרת את חילוף החומרים ומורידה אכילה רגשית'
+];
+
+// ── HELPERS ──
+function debounce(fn,ms){let t;return function(...args){clearTimeout(t);t=setTimeout(()=>fn.apply(this,args),ms);};}
+function escapeHtml(str){ if(!str) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function formatNumber(num){ return num.toLocaleString('he-IL'); }
+function todayKey(){ return new Date().toISOString().slice(0,10); }
+
+function showToast(type,title,msg){ 
+  const el=document.getElementById('toast');
+  if(!el) return;
+  const icons={error:'❌',warn:'⚠️',success:'✅',info:'ℹ️'};
+  const iconEl=document.getElementById('toastIcon');
+  const titleEl=document.getElementById('toastTitle');
+  const msgEl=document.getElementById('toastMsg');
+  if(iconEl) iconEl.textContent=icons[type]||'ℹ️';
+  if(titleEl) titleEl.textContent=title;
+  if(msgEl) msgEl.textContent=msg||'';
+  el.className='toast toast-'+type;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(()=>el.classList.remove('show'),4000);
+}
+
+function saveToLocalStorage(){ try{ 
+  if(state.mealLog.length > MEAL_CAP) state.mealLog = state.mealLog.slice(-MEAL_CAP);
+  localStorage.setItem('nutriScanState',JSON.stringify({plan:state.plan,profile:state.profile,mealLog:state.mealLog,weightLog:state.weightLog,activity:state.activity}));
+} catch(e){ console.warn(e); } }
+
+function loadFromLocalStorage(){ try{ 
+  const s=JSON.parse(localStorage.getItem('nutriScanState')||'{}');
+  if(s.plan) state.plan=s.plan;
+  if(s.profile) state.profile={...state.profile,...s.profile};
+  if(s.mealLog) state.mealLog=s.mealLog.slice(0,MEAL_CAP);
+  if(s.weightLog) state.weightLog=s.weightLog;
+  if(s.activity) state.activity=s.activity;
+} catch(e){} }
+
+function shakeElement(el){ if(!el) return; el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'),400); }
+
+function updateStatusDot(){
+  const target = getTarget();
+  const consumed = state.mealLog.reduce((s,m)=>s+(m.calories||0),0);
+  const pct = consumed / target;
+  const dot = document.getElementById('statusDot');
+  if(!dot) return;
+  if(pct >= 0.8) dot.className = 'status-dot green';
+  else if(pct >= 0.5) dot.className = 'status-dot amber';
+  else dot.className = 'status-dot red';
+}
+
+function showTipOfDay(){
+  const randomTip = TIPS[Math.floor(Math.random() * TIPS.length)];
+  const tipEl = document.getElementById('tipOfDay');
+  if(tipEl) tipEl.innerHTML = `<div class="tip-icon">💡</div><div class="tip-text">${randomTip}</div>`;
+}
+
+// ── MODAL DELETE ──
+function showModal({icon,title,desc,confirmLabel,onConfirm}){
+  const iconEl=document.getElementById('modalIcon');
+  const titleEl=document.getElementById('modalTitle');
+  const descDiv=document.getElementById('modalDesc');
+  const confirmBtn=document.getElementById('modalConfirmBtn');
+  if(iconEl) iconEl.textContent=icon||'🗑️';
+  if(titleEl) titleEl.textContent=title;
+  if(descDiv){
+    if(typeof desc==='string' && /<[a-z]/i.test(desc)) descDiv.innerHTML=desc;
+    else descDiv.textContent=desc||'';
+  }
+  if(confirmBtn) confirmBtn.textContent=confirmLabel||'מחק';
+  _modalCb=onConfirm;
+  const overlay=document.getElementById('modalOverlay');
+  if(overlay) overlay.classList.add('show');
+}
+function closeModal(){ 
+  const overlay=document.getElementById('modalOverlay');
+  if(overlay) overlay.classList.remove('show'); 
+  _modalCb=null; 
+}
+function modalConfirm(){ 
+  const overlay=document.getElementById('modalOverlay');
+  if(overlay) overlay.classList.remove('show'); 
+  if(typeof _modalCb==='function') _modalCb(); 
+  _modalCb=null; 
+}
+
+// ── MODAL DAY DETAILS WITH EDIT MODE ──
+function showDayDetails(dateKey, dayNum, isEditMode = false) {
+  const dayData = state.activity[dateKey];
+  const steps = dayData?.steps || 0;
+  const stepsGoal = dayData?.stepsGoal || 10000;
+  const water = dayData?.water || 0;
+  const weight = state.profile.weight || 80;
+  const burnedCal = stepsCalc(steps, weight);
+  const km = (steps * 0.00075).toFixed(2);
+  
+  const dayCalories = state.mealLog.filter(m => new Date(m.id).toISOString().slice(0,10) === dateKey).reduce((sum, m) => sum + (m.calories || 0), 0);
+  const calTarget = getTarget();
+  const stepsPercent = Math.min(100, Math.round((steps / stepsGoal) * 100));
+  const waterPercent = Math.min(100, Math.round((water / 2500) * 100));
+  const calPercent = Math.min(100, Math.round((dayCalories / calTarget) * 100));
+  const reachedGoal = steps >= stepsGoal * 0.8;
+  const dateFormatted = new Date(dateKey).toLocaleDateString('he-IL', { day:'2-digit', month:'2-digit', year:'numeric' });
+  
+  const titleEl = document.getElementById('dayModalTitle');
+  const contentEl = document.getElementById('dayModalContent');
+  const editBtn = document.getElementById('editDayBtn');
+  
+  if (titleEl) titleEl.textContent = `📅 ${dateFormatted}`;
+  
+  if (isEditMode) {
+    _editingActivityDateKey = dateKey;
+    if (editBtn) editBtn.style.display = 'none';
+    const editContentHtml = `
+      <div class="detail-row">
+        <div class="detail-icon">🚶</div>
+        <div class="detail-label">צעדים</div>
+        <input type="number" id="editSteps" class="input" value="${steps}" style="width:140px; text-align:center">
+      </div>
+      <div class="detail-row">
+        <div class="detail-icon">💧</div>
+        <div class="detail-label">מים (מ"ל)</div>
+        <input type="number" id="editWater" class="input" value="${water}" style="width:140px; text-align:center">
+      </div>
+      <div class="modal-btns" style="margin-top: 20px; gap:10px">
+        <button class="modal-btn-del" id="saveDayEditBtn" style="background:rgba(16,185,129,.15);color:var(--green);border-color:rgba(16,185,129,.35)">💾 שמור שינויים</button>
+        <button class="modal-btn-cancel" id="cancelDayEditBtn">ביטול</button>
+      </div>
+    `;
+    if (contentEl) contentEl.innerHTML = editContentHtml;
+    
+    document.getElementById('saveDayEditBtn')?.addEventListener('click', () => saveDayEdit(dateKey, dayNum));
+    document.getElementById('cancelDayEditBtn')?.addEventListener('click', () => {
+      _editingActivityDateKey = null;
+      showDayDetails(dateKey, dayNum, false);
+    });
+  } else {
+    _editingActivityDateKey = null;
+    if (editBtn) editBtn.style.display = 'block';
+    const content = `
+      <div class="detail-row"><div class="detail-icon">🚶</div><div class="detail-label">צעדים</div><div class="detail-value">${formatNumber(steps)} / ${formatNumber(stepsGoal)}</div></div>
+      <div class="detail-progress"><div class="detail-progress-fill" style="width:${stepsPercent}%;background:#10b981"></div></div>
+      <div class="detail-row"><div class="detail-icon">📏</div><div class="detail-label">קילומטרים</div><div class="detail-value">${km} ק"מ</div></div>
+      <div class="detail-row"><div class="detail-icon">🔥</div><div class="detail-label">קלוריות שנשרפו</div><div class="detail-value">${formatNumber(burnedCal)} קל'</div></div>
+      <div class="detail-row"><div class="detail-icon">💧</div><div class="detail-label">מים</div><div class="detail-value">${formatNumber(water)} / 2,500 מ"ל</div></div>
+      <div class="detail-progress"><div class="detail-progress-fill" style="width:${waterPercent}%;background:#3b82f6"></div></div>
+      <div class="detail-row"><div class="detail-icon">🍽️</div><div class="detail-label">קלוריות שנאכלו</div><div class="detail-value">${formatNumber(dayCalories)} / ${formatNumber(calTarget)} קל'</div></div>
+      <div class="detail-progress"><div class="detail-progress-fill" style="width:${calPercent}%;background:#f59e0b"></div></div>
+      ${reachedGoal ? '<div class="goal-badge">✓ השגת 80% מיעד הצעדים!</div>' : '<div class="goal-badge" style="background:rgba(239,68,68,.15);color:#ef4444">⚠️ לא הגעת ל-80% מיעד הצעדים</div>'}
+    `;
+    if (contentEl) contentEl.innerHTML = content;
+    
+    document.getElementById('editDayBtn')?.addEventListener('click', () => {
+      showDayDetails(dateKey, dayNum, true);
+    });
+  }
+  
+  const overlay = document.getElementById('dayModalOverlay');
+  if (overlay) overlay.classList.add('show');
+}
+
+function saveDayEdit(dateKey, dayNum) {
+  const newSteps = parseInt(document.getElementById('editSteps')?.value);
+  const newWater = parseInt(document.getElementById('editWater')?.value);
+  
+  if (isNaN(newSteps) || newSteps < 0) {
+    showToast('warn', 'ערך לא תקין', 'מספר הצעדים חייב להיות מספר חיובי');
+    return;
+  }
+  if (isNaN(newWater) || newWater < 0) {
+    showToast('warn', 'ערך לא תקין', 'כמות המים חייבת להיות מספר חיובי');
+    return;
+  }
+  
+  if (!state.activity[dateKey]) {
+    state.activity[dateKey] = { steps: 0, water: 0, stepsGoal: 10000 };
+  }
+  state.activity[dateKey].steps = newSteps;
+  state.activity[dateKey].water = newWater;
+  
+  saveToLocalStorage();
+  renderActivity();
+  renderLog();
+  updateStatusDot();
+  
+  showToast('success', 'פעילות יומית עודכנה', `היום ${dateKey} עודכן בהצלחה`);
+  closeDayModal();
+}
+
+function closeDayModal(){
+  const overlay = document.getElementById('dayModalOverlay');
+  if(overlay) overlay.classList.remove('show');
+}
+
+function showBmrInfo(){
+  showModal({
+    icon:'⚡',
+    title:'קצב חילוף חומרים בסיסי (BMR)',
+    desc:'BMR = כמות הקלוריות שהגוף שורף במנוחה מוחלטת (ללא פעילות).\n\nחישוב ה-BMR מבוסס על משקל, גובה, גיל ומין.\n\nהיעד הקלורי היומי שלך מחושב לפי BMR + פעילות יומית + התאמה לתוכנית שבחרת.',
+    confirmLabel:'👍 הבנתי',
+    onConfirm:()=>{}
+  });
+}
+
+// ── MODAL EDIT ──
+let _editingMealId = null;
+function showEditModal(meal){
+  _editingMealId = meal.id;
+  const nameEl=document.getElementById('editDishName');
+  const calEl=document.getElementById('editCalories');
+  const proteinEl=document.getElementById('editProtein');
+  const carbsEl=document.getElementById('editCarbs');
+  const fatEl=document.getElementById('editFat');
+  if(nameEl) nameEl.value = meal.dishName || '';
+  if(calEl) calEl.value = meal.calories || 0;
+  if(proteinEl) proteinEl.value = meal.protein || 0;
+  if(carbsEl) carbsEl.value = meal.carbs || 0;
+  if(fatEl) fatEl.value = meal.fat || 0;
+  const overlay=document.getElementById('editModalOverlay');
+  if(overlay) overlay.classList.add('show');
+}
+function closeEditModal(){ 
+  const overlay=document.getElementById('editModalOverlay');
+  if(overlay) overlay.classList.remove('show'); 
+  _editingMealId = null; 
+}
+function saveEditedMeal(){
+  if(_editingMealId === null) return;
+  const index = state.mealLog.findIndex(m => m.id === _editingMealId);
+  if(index !== -1){
+    const nameEl=document.getElementById('editDishName');
+    const calEl=document.getElementById('editCalories');
+    const proteinEl=document.getElementById('editProtein');
+    const carbsEl=document.getElementById('editCarbs');
+    const fatEl=document.getElementById('editFat');
+    state.mealLog[index] = {
+      ...state.mealLog[index],
+      dishName: nameEl ? nameEl.value : 'ארוחה',
+      calories: calEl ? parseInt(calEl.value) || 0 : 0,
+      protein: proteinEl ? parseInt(proteinEl.value) || 0 : 0,
+      carbs: carbsEl ? parseInt(carbsEl.value) || 0 : 0,
+      fat: fatEl ? parseInt(fatEl.value) || 0 : 0
+    };
+    saveToLocalStorage();
+    renderLog();
+    renderActivity();
+    updateStatusDot();
+    showToast('success','ארוחה עודכנה','השינויים נשמרו');
+  }
+  closeEditModal();
+}
+
+// ── EXPORT/IMPORT/RESET ──
+function exportUserData(){
+  const exportData = {
+    version: '1.0',
+    exportDate: new Date().toISOString(),
+    plan: state.plan,
+    profile: state.profile,
+    mealLog: state.mealLog,
+    weightLog: state.weightLog,
+    activity: state.activity
+  };
+  const dataStr = JSON.stringify(exportData, null, 2);
+  const blob = new Blob([dataStr], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `nutriscan_backup_${new Date().toISOString().slice(0,19)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('success','ייצוא בוצע','קובץ הגיבוי נשמר');
+}
+function importUserData(file){
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const imported = JSON.parse(e.target.result);
+      if(imported.plan) state.plan = imported.plan;
+      if(imported.profile) state.profile = {...state.profile, ...imported.profile};
+      if(imported.mealLog) state.mealLog = imported.mealLog.slice(0,MEAL_CAP);
+      if(imported.weightLog) state.weightLog = imported.weightLog;
+      if(imported.activity) state.activity = imported.activity;
+      saveToLocalStorage();
+      renderPlanStrip();
+      syncProfileInputs();
+      updateProfile();
+      renderLog();
+      renderWeightLog();
+      renderActivity();
+      updateStatusDot();
+      showToast('success','ייבוא בוצע','הנתונים שוחזרו בהצלחה');
+    } catch(err){
+      showToast('error','שגיאה בייבוא','קובץ לא תקין');
+    }
+  };
+  reader.readAsText(file);
+}
+function resetAllDataConfirm(){
+  showModal({
+    icon:'⚠️',
+    title:'איפוס כל הנתונים',
+    desc:'אזהרה! פעולה זו תמחק את כל הנתונים שלך (יומן, משקל, פעילות).\nלא ניתן לשחזר.\nהאם אתה בטוח?',
+    confirmLabel:'✅ כן, אפס הכל',
+    onConfirm:()=>{
+      state.mealLog = [];
+      state.weightLog = [];
+      state.activity = {};
+      state.profile = { weight: 80, height: 175, age: 30, gender: 'male', customTarget: null };
+      state.plan = 'lose';
+      state._target = null;
+      state._bmr = null;
+      saveToLocalStorage();
+      renderPlanStrip();
+      syncProfileInputs();
+      updateProfile();
+      renderLog();
+      renderWeightLog();
+      renderActivity();
+      updateStatusDot();
+      showToast('success','אופס!','כל הנתונים נמחקו');
+    }
+  });
+}
+
+// ── API KEY ──
+function loadApiKey(){ try{ const saved=localStorage.getItem('anthropic_api_key'); if(saved){ apiKey=saved; const inputEl=document.getElementById('apiKeyInput'); if(inputEl) inputEl.value='••••••••••••••••'; updateApiStatus(true); } else updateApiStatus(false); } catch(e){ updateApiStatus(false); } }
+function saveApiKey(){ const keyEl=document.getElementById('apiKeyInput'); if(!keyEl) return; const key=keyEl.value.trim(); if(key && key!=='••••••••••••••••'){ apiKey=key; localStorage.setItem('anthropic_api_key',key); updateApiStatus(true); showToast('success','מפתח API נשמר','ניתן לנתח ארוחות באופן אמיתי!'); keyEl.value='••••••••••••••••'; } else if(!key){ apiKey=null; localStorage.removeItem('anthropic_api_key'); updateApiStatus(false); showToast('warn','מפתח הוסר','המערכת תפעל במצב הדגמה'); } }
+function removeApiKey(){ apiKey=null; localStorage.removeItem('anthropic_api_key'); updateApiStatus(false); showToast('warn','מפתח הוסר','עכשיו במצב דמו'); const inputEl=document.getElementById('apiKeyInput'); if(inputEl) inputEl.value=''; }
+function updateApiStatus(hasKey){ 
+  const statusEl=document.getElementById('apiStatus');
+  const demoBadge=document.getElementById('demoBadge');
+  if(!statusEl || !demoBadge) return;
+  if(hasKey){ 
+    statusEl.innerHTML='🟢 מחובר ל-Claude (ניתוח אמיתי)'; 
+    statusEl.style.color='var(--green)'; 
+    demoBadge.innerHTML='🤖 מצב AI אמיתי'; 
+    demoBadge.className='demo-badge active'; 
+  } else { 
+    statusEl.innerHTML='🟡 מצב דמו - עובד ללא מפתח'; 
+    statusEl.style.color='var(--amber)'; 
+    demoBadge.innerHTML='🎯 מצב דמו פעיל (ללא עלות)'; 
+    demoBadge.className='demo-badge'; 
+  } 
+}
+function showApiInfo(){ showModal({ icon:'🔑', title:'מה זה API קוד ולמה צריך?', desc:'🎯 API קוד = מפתח שמחבר את האפליקציה ל-AI אמיתי\n\n📊 השוואה:\n• ללא API (מצב דמו) - תשובות מוכנות מראש, חינם!\n• עם API (מצב אמיתי) - ניתוח מדויק של התמונות והטקסט\n\n💰 עלות:\n• $5 קרדיט חינם להתחלה\n• כ-1,000 ניתוחים חינם!\n\n📍 איך משיגים?\n1. הירשם באתר Anthropic Console\n2. עבור ל-API Keys\n3. לחץ Create Key\n4. העתק והדבק כאן\n\n💡 טיפ: האפליקציה עובדת נהדר גם במצב דמו!', confirmLabel:'👍 הבנתי', onConfirm:()=>{} }); }
+function showPlansInfoModal(){ const plansHtml=PLANS.map(p=>`<div style="margin-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;"><div style="font-size:15px;font-weight:800;color:${p.color}">${p.icon} ${escapeHtml(p.label)}</div><div style="font-size:12px;color:var(--text2);margin-top:5px;white-space:pre-line">${escapeHtml(p.fullDesc)}</div></div>`).join(''); showModal({ icon:'📋', title:'🎯 משמעות כל תוכנית', desc:plansHtml, confirmLabel:'סגור', onConfirm:()=>{} }); }
+
+// ── PROFILE ──
+function calculateBMI(w,h){ return (w/((h/100)**2)).toFixed(1); }
+function calculateTargetCalories(){ 
+  if(state.profile.customTarget && state.profile.customTarget >= 1200 && state.profile.customTarget <= 4000){
+    state._target = state.profile.customTarget;
+    state._bmr = state.profile.customTarget;
+    return {bmr:state._bmr, target:state._target};
+  }
+  let {weight,height,age,gender}=state.profile; 
+  let bmr=gender==='male'?10*weight+6.25*height-5*age+5:10*weight+6.25*height-5*age-161; 
+  let tdee=Math.round(bmr*1.35); 
+  let plan=PLANS.find(p=>p.id===state.plan); 
+  let target=tdee+(plan?.deficit||0); 
+  if(target<1200) { target=1200; showToast('warn','יעד קלורי מותאם','הערך המינימלי הוא 1200 קלוריות'); } 
+  if(target>4000) { target=4000; showToast('warn','יעד קלורי מותאם','הערך המקסימלי הוא 4000 קלוריות'); } 
+  state._bmr=Math.round(bmr); 
+  state._target=target; 
+  return {bmr:state._bmr,target:state._target}; 
+}
+function updateProfile(){ 
+  let w=+document.getElementById('pWeight').value||80, h=+document.getElementById('pHeight').value||175, a=+document.getElementById('pAge').value||30, g=document.getElementById('pGender').value;
+  let customTarget = document.getElementById('customTarget').value ? parseInt(document.getElementById('customTarget').value) : null;
+  if(customTarget && (customTarget<1200 || customTarget>4000)){
+    showToast('warn','יעד לא תקין','הערך חייב להיות בין 1200 ל-4000');
+    customTarget = null;
+    const targetEl=document.getElementById('customTarget');
+    if(targetEl) targetEl.value = '';
+  }
+  state.profile={weight:w,height:h,age:a,gender:g, customTarget:customTarget};
+  let bmi=calculateBMI(w,h), {bmr,target}=calculateTargetCalories();
+  let bmiLabel=document.getElementById('bmiLabel'); 
+  if(bmiLabel){
+    bmiLabel.textContent='BMI: '+bmi; 
+    bmiLabel.className='tag '+(bmi<18.5?'tag-blue':bmi<25?'tag-green':bmi<30?'tag-amber':'tag-red'); 
+  }
+  const bmrLabel=document.getElementById('bmrLabel');
+  const targetLabel=document.getElementById('targetCalLabel');
+  if(bmrLabel) bmrLabel.textContent=bmr; 
+  if(targetLabel) targetLabel.textContent=target; 
+  saveToLocalStorage(); 
+  renderLog(); 
+  renderActivity(); 
+  updateStatusDot();
+}
+function syncProfileInputs(){ 
+  const wEl=document.getElementById('pWeight');
+  const hEl=document.getElementById('pHeight');
+  const aEl=document.getElementById('pAge');
+  const gEl=document.getElementById('pGender');
+  const cEl=document.getElementById('customTarget');
+  if(wEl) wEl.value=state.profile.weight; 
+  if(hEl) hEl.value=state.profile.height; 
+  if(aEl) aEl.value=state.profile.age; 
+  if(gEl) gEl.value=state.profile.gender;
+  if(cEl) cEl.value = state.profile.customTarget || '';
+}
+function getTarget(){ if(!state._target) updateProfile(); return state._target||2000; }
+function toggleProfile(){ 
+  const p=document.getElementById('profilePanel'); 
+  if(p) p.style.display=p.style.display==='none'?'block':'none'; 
+}
+
+// ── PLAN ──
+function renderPlanStrip(){ 
+  const container=document.getElementById('planScroll'); 
+  if(!container) return;
+  container.innerHTML=PLANS.map(p=>`<button class="plan-chip ${state.plan===p.id?'active':''}" style="--chip-color:${p.color}" data-plan-id="${p.id}">${p.icon} ${p.label}</button>`).join(''); 
+  container.querySelectorAll('.plan-chip').forEach(btn=>btn.addEventListener('click',()=>selectPlan(btn.dataset.planId))); 
+}
+function selectPlan(id){ state.plan=id; renderPlanStrip(); updateProfile(); saveToLocalStorage(); showToast('success','תוכנית התעדכנה!',PLANS.find(p=>p.id===id).label); }
+function switchTab(id){ 
+  document.querySelectorAll('.tab-content').forEach(el=>el.classList.remove('active')); 
+  document.querySelectorAll('.tab-btn').forEach(el=>el.classList.remove('active')); 
+  const tabEl=document.getElementById('tab-'+id);
+  if(tabEl) tabEl.classList.add('active'); 
+  const btnEl=document.querySelector(`[data-tab="${id}"]`);
+  if(btnEl) btnEl.classList.add('active'); 
+  const contentEl=document.getElementById('mainContent');
+  if(contentEl) contentEl.scrollTop=0; 
+  if(id === 'weight') setTimeout(() => renderBarChart(_activeMetric), 50);
+}
+
+// ── IMAGE COMPRESSION ──
+function compressImageToBase64(img, maxWidth=800, quality=0.8) {
+  const canvas = document.createElement('canvas');
+  let width = img.width;
+  let height = img.height;
+  if(width > maxWidth) {
+    height = (height * maxWidth) / width;
+    width = maxWidth;
+  }
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, width, height);
+  return canvas.toDataURL('image/jpeg', quality).split(',')[1];
+}
+function createThumbnail(img, maxWidth=400, quality=0.7) {
+  const canvas = document.createElement('canvas');
+  let width = img.width;
+  let height = img.height;
+  if(width > maxWidth) {
+    height = (height * maxWidth) / width;
+    width = maxWidth;
+  }
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+  return canvas.toDataURL('image/jpeg', quality);
+}
+function handleFile(input, maxSizeMB=5){ 
+  let file=input.files[0]; if(!file) return;
+  if(file.size>maxSizeMB*1024*1024){ showToast('error','קובץ גדול מדי',`עד ${maxSizeMB}MB`); input.value=''; return; }
+  if(!file.type.startsWith('image/')){ showToast('error','סוג קובץ לא נתמך','רק תמונות'); input.value=''; return; }
+  const statusDiv = document.getElementById('compressStatus');
+  if(statusDiv) statusDiv.style.display = 'block';
+  let reader=new FileReader();
+  reader.onload=e=>{
+    let dataUrl=e.target.result;
+    let img=new Image();
+    img.onload=()=>{
+      state.imageBase64 = compressImageToBase64(img, 800, 0.8);
+      state.imagePreview = createThumbnail(img, 400, 0.7);
+      const previewEl=document.getElementById('imagePreviewEl');
+      const previewWrap=document.getElementById('imagePreviewWrap');
+      const pickerWrap=document.getElementById('imagePickerWrap');
+      if(previewEl) previewEl.src=state.imagePreview;
+      if(previewWrap) previewWrap.style.display='block';
+      if(pickerWrap) pickerWrap.style.display='none';
+      if(statusDiv) statusDiv.style.display = 'none';
+      setTimeout(()=>{ if(statusDiv) statusDiv.style.display = 'none'; }, 500);
+    };
+    img.src=dataUrl;
+  };
+  reader.readAsDataURL(file);
+  input.value='';
+}
+function clearImage(){ 
+  state.imagePreview=null; 
+  state.imageBase64=null; 
+  const previewEl=document.getElementById('imagePreviewEl');
+  const previewWrap=document.getElementById('imagePreviewWrap');
+  const pickerWrap=document.getElementById('imagePickerWrap');
+  if(previewEl) previewEl.src=''; 
+  if(previewWrap) previewWrap.style.display='none'; 
+  if(pickerWrap) pickerWrap.style.display='grid'; 
+}
+
+// ── API CALL ──
+async function callClaude(messages,maxTokens=1200){
+  if(!apiKey) throw new Error('לא הוגדר מפתח API');
+  if(_abortController) _abortController.abort();
+  _abortController = new AbortController();
+  let res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},
+    body:JSON.stringify({model:'claude-3-5-sonnet-20241022',max_tokens:maxTokens,messages}),
+    signal:_abortController.signal
+  });
+  _abortController = null;
+  if(!res.ok){
+    let txt=await res.text().catch(()=>'');
+    if(res.status===401) throw new Error('מפתח API לא תקין — בדוק אותו');
+    throw new Error(`שגיאה ${res.status}: ${txt.slice(0,100)}`);
+  }
+  let data=await res.json();
+  let raw=data.content?.find(b=>b.type==='text')?.text||'';
+  if(!raw) throw new Error('תשובה ריקה מהשרת');
+  const tries=[
+    ()=>JSON.parse(raw),
+    ()=>{ let s=raw.indexOf('{'),e=raw.lastIndexOf('}'); if(s===-1||e===-1) throw 0; return JSON.parse(raw.slice(s,e+1)); },
+    ()=>{ let m=raw.match(/```(?:json)?\s*([\s\S]*?)```/); if(!m) throw 0; return JSON.parse(m[1].trim()); }
+  ];
+  for(const fn of tries){ try{ return fn(); } catch(e){} }
+  throw new Error('לא ניתן לפענח את תשובת ה-AI');
+}
+
+// ── DEMO MODE ──
+function getDemoAnalysis(foodText){ const foods={ 'שניצל':{dish:'שניצל עם תוספות',cal:550,protein:35,carbs:45,fat:22,rating:'בינוני',ratingReason:'מטוגן, כדאי לאפות',planFit:'מתאים לארוחת צהריים',suggestions:['העדף אפייה','הוסף סלט ירוק'],avoid:['לחמניה נוספת'],servingTip:'גודל מנה: חזה עוף בגודל כף יד'}, 'פיצה':{dish:'פיצה',cal:450,protein:18,carbs:55,fat:16,rating:'בינוני',ratingReason:'עשירה בפחמימות',planFit:'הגבל לפעם בשבוע',suggestions:['בחר תוספת ירקות'],avoid:['גבינה נוספת'],servingTip:'2 פרוסות למנה'}, 'סלט':{dish:'סלט ירקות',cal:120,protein:4,carbs:18,fat:5,rating:'טוב',ratingReason:'עשיר בוויטמינים',planFit:'מצוין לכל תוכנית',suggestions:['הוסף חלבון רזה'],avoid:[],servingTip:'כל כמות - בריא!'} }; for(let k in foods) if(foodText.includes(k)) return foods[k]; return {dish:foodText.slice(0,20)||'ארוחה',cal:350,protein:20,carbs:35,fat:12,rating:'טוב',ratingReason:'ניתוח מבוסס הדגמה',planFit:'משתלם בתפריט היומי',suggestions:['שתה מים לפני הארוחה'],avoid:[],servingTip:'מנה בינונית'}; }
+function getDemoMealPlan(planLabel,target){ return {meals:[{time:"07:30",name:"ארוחת בוקר",icon:"🌅",foods:["2 ביצים קשות","לחם כוסמין","יוגורט יווני"],calories:Math.round(target*0.25),protein:28,tip:"עשיר בחלבון"},{time:"10:00",name:"חטיף בוקר",icon:"🍎",foods:["תפוח","10 שקדים"],calories:Math.round(target*0.1),protein:5,tip:"אנרגיה ממושכת"},{time:"13:00",name:"ארוחת צהריים",icon:"☀️",foods:["חזה עוף","אורז מלא","סלט"],calories:Math.round(target*0.35),protein:40,tip:"הארוחה העיקרית"},{time:"16:30",name:'חטיף אחה"צ',icon:"🌿",foods:["קוטג' 5%","ירקות"],calories:Math.round(target*0.1),protein:18,tip:"חלבון לשמירת מסת שריר"},{time:"19:00",name:"ארוחת ערב",icon:"🌙",foods:["סלמון","ברוקולי","טחינה"],calories:Math.round(target*0.2),protein:25,tip:"קלה ועשירה באומגה 3"}], totalCalories:target, waterLiters:2.5, avoidToday:["מזון מעובד","סוכר מוסף"], generalTip:`💡 תוכנית ${planLabel}: שתה מים לפני כל ארוחה`}; }
+function getDemoResearch(planId){
+  const summaries={
+    lose:'מחקרים מראים שגרעון קלורי מבוקר של 500 קלוריות ביום מוביל לירידה בטוחה של 0.5 ק"ג בשבוע. חלבון גבוה ופחמימות מורכבות הם המפתח לשמירה על מסת שריר בזמן ירידה במשקל.',
+    gain:'עלייה איטית במסת שריר דורשת עודף קלורי קטן של 200-300 קלוריות ביחד עם אימוני כוח. צריכת חלבון של 1.6-2.2 גרם לק"ג משקל גוף היא האופטימלית.',
+    keto:'תזונה קטוגנית מכניסה את הגוף למצב קטוזיס תוך 3-4 ימים. שומן בריא מהווה 70-75% מהקלוריות, חלבון 20-25%, ופחמימות פחות מ-50 גרם ביום.',
+    mediterranean:'הדיאטה הים תיכונית נחשבת לאחת הבריאות בעולם. היא מפחיתה ב-30% סיכון למחלות לב ומשפרת בריאות מוח על פי עשרות שנות מחקר.',
+    intermittent:'צום לסירוגין 16:8 משפר רגישות לאינסולין, מגביר שריפת שומנים ומפחית דלקות. רוב האנשים אוכלים בחלון 12:00-20:00.',
+    maintain:'שמירה על משקל דורשת איזון בין צריכה לבין הוצאה קלורית. מחקרים מראים שמי שמוסיף פעילות גופנית שומר טוב יותר על ירידה במשקל לאורך זמן.'
+  };
+  const tips={
+    lose:'הכן ארוחות מראש לכל השבוע — מפחית צריכה קלורית ב-20%',
+    gain:'אכול חלבון תוך 30 דקות אחרי אימון לבניית שריר מקסימלית',
+    keto:'שתה יותר מים ומלח בשבוע הראשון — גוף בקטוזיס מאבד נוזלים',
+    mediterranean:'הוסף כף שמן זית לכל ארוחה — משפר ספיגת ויטמינים',
+    intermittent:'שבור את הצום עם חלבון ושומן בריא — לא פחמימות',
+    maintain:'שקול את עצמך פעם בשבוע ביום קבוע ובאותה שעה'
+  };
+  return {
+    summary: summaries[planId]||summaries.maintain,
+    topFoods:[
+      {name:'ירקות עליים ירוקים',benefit:'נוגדי חמצון, ויטמינים, סיבים תזונתיים',calories100g:25,emoji:'🥬'},
+      {name:'דגי ים (סלמון, טונה)',benefit:'אומגה 3 לבריאות הלב והמוח',calories100g:185,emoji:'🐟'},
+      {name:'ביצים',benefit:'חלבון מלא, כולין לתפקוד מוח',calories100g:155,emoji:'🥚'},
+      {name:'קטניות (עדשים, חומוס)',benefit:'חלבון צמחי, סיבים, ברזל',calories100g:116,emoji:'🫘'},
+      {name:'אגוזים ושקדים',benefit:'שומנים בריאים, מגנזיום, ויטמין E',calories100g:580,emoji:'🥜'}
+    ],
+    avoidFoods:[
+      {name:'משקאות ממותקים',reason:'קלוריות ריקות, עלייה מהירה ברמת סוכר',emoji:'🥤'},
+      {name:'מזון מעובד ומתועש',reason:'עשיר בשומן טרנס, נתרן וסוכרים מוסיפים',emoji:'🍕'},
+      {name:'לחם לבן ואורז לבן',reason:'גורמים לתנודות חדות ברמת הסוכר',emoji:'🍞'}
+    ],
+    scientificTips:[
+      'אכילת חלבון בכל ארוחה מגבירה שובע ומאיטה ספיגת סוכר',
+      'שתיית 500 מ"ל מים לפני ארוחה מפחיתה צריכה קלורית ב-13%',
+      'אכילה איטית ולעיסה יסודית מפחיתה אכילת יתר',
+      'שינה של 7-9 שעות קריטית לאיזון הורמוני רעב ושובע'
+    ],
+    mealTiming:'מומלץ לאכול 3-5 ארוחות ביום במרווחים קבועים. הפסקת אכילה 3 שעות לפני השינה משפרת שינה ומטבוליזם. ארוחת בוקר תוך שעה מהקימה מייצבת רמות סוכר.',
+    myths:[
+      {myth:'פחמימות בערב תמיד משמינות',truth:'החשוב הוא סך הקלוריות היומי, לא שעת הארוחה'},
+      {myth:'שומן גורם להשמנה',truth:'שומן בריא (אבוקדו, שמן זית) חיוני לגוף ומגביר שובע'},
+      {myth:'חייבים לאכול כל 3 שעות',truth:'תזמון פחות חשוב מאיכות ומכמות המזון'}
+    ],
+    weeklyTip: tips[planId]||tips.maintain
+  };
+}
+
+// ── ANALYZE ──
+async function analyzeFood(){ 
+  let text=document.getElementById('textInput').value.trim(); 
+  if(!state.imageBase64&&!text){ 
+    showToast('warn','שדה ריק','העלה תמונה או תאר'); 
+    const btn=document.getElementById('analyzeBtn');
+    if(btn) shakeElement(btn); 
+    return; 
+  } 
+  setLoading('scan',true); 
+  const resultDiv=document.getElementById('analysisResult');
+  if(resultDiv) resultDiv.style.display='none'; 
+  try{ 
+    let analysisData; 
+    if(apiKey){ 
+      let plan=PLANS.find(p=>p.id===state.plan); 
+      let prompt=`You are an Israeli dietitian. Analyze the food and return ALL text in Hebrew. Return ONLY valid JSON. The "rating" field MUST be exactly: "טוב" or "בינוני" or "גרוע". Example: {"dishName":"שם בעברית","totalCalories":350,"protein":22,"carbs":30,"fat":10,"fiber":5,"items":[{"name":"שם מרכיב","amount":"100 גרם","calories":150}],"rating":"טוב","ratingReason":"סיבה בעברית","planFit":"התאמה ל${plan.label}","suggestions":["המלצה בעברית"],"avoid":["מה להימנע"],"servingTip":"טיפ כמות"}`; 
+      let messages=state.imageBase64?[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:state.imageBase64}},{type:'text',text:prompt+(text?'\nפרטים: '+text:'')}]}]:[{role:'user',content:prompt+'\nFood: '+text}]; 
+      analysisData=await callClaude(messages,1000); 
+    } else { 
+      await new Promise(r=>setTimeout(r,1500)); 
+      let demo=getDemoAnalysis(text); 
+      analysisData={dishName:demo.dish,totalCalories:demo.cal,protein:demo.protein,carbs:demo.carbs,fat:demo.fat,fiber:5,items:[{name:demo.dish,amount:"מנה",calories:demo.cal}],rating:demo.rating,ratingReason:demo.ratingReason,planFit:demo.planFit,suggestions:demo.suggestions,avoid:demo.avoid,servingTip:demo.servingTip}; 
+    } 
+    renderAnalysis(analysisData); 
+  } catch(e){ 
+    if(e.name==='AbortError') showToast('warn','בוטל','הניתוח בוטל'); 
+    else renderAnalysisError(e.message); 
+  } 
+  setLoading('scan',false); 
+}
+function renderAnalysis(data){ 
+  let ratingClass=data.rating==='טוב'?'tag-green':data.rating==='גרוע'?'tag-red':'tag-amber'; 
+  let itemsHTML=data.items?.length?`<div style="font-size:13px;margin-bottom:8px;color:var(--text2);font-weight:700">פירוט מרכיבים</div><div class="result-items-list">${data.items.map(it=>`<div class="item-row"><div><div class="item-row-name">${escapeHtml(it.name)}</div><div class="item-row-meta">${escapeHtml(it.amount)}</div></div><div class="item-row-cal">${it.calories||0} קל'</div></div>`).join('')}</div>`:''; 
+  let html=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px"><div><div style="font-size:18px;font-weight:900">${escapeHtml(data.dishName||'ארוחה')}</div><div style="font-size:12px;color:var(--text3)">${escapeHtml(data.ratingReason||'')}</div></div><span class="tag ${ratingClass}">${escapeHtml(data.rating||'--')}</span></div><div class="macro-grid"><div class="macro-cell" style="background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.2)"><div class="macro-val" style="color:var(--amber)">${data.totalCalories||0}</div><div class="macro-lbl">קל'</div></div><div class="macro-cell" style="background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.2)"><div class="macro-val" style="color:var(--blue)">${data.protein||0}g</div><div class="macro-lbl">חלבון</div></div><div class="macro-cell" style="background:rgba(139,92,246,.1);border-color:rgba(139,92,246,.2)"><div class="macro-val" style="color:var(--purple)">${data.carbs||0}g</div><div class="macro-lbl">פחמי'</div></div><div class="macro-cell" style="background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.2)"><div class="macro-val" style="color:var(--red)">${data.fat||0}g</div><div class="macro-lbl">שומן</div></div></div>${itemsHTML}${data.planFit?`<div class="info-banner info-blue"><div class="info-banner-icon">📊</div><div><strong>התאמה לתוכנית:</strong> ${escapeHtml(data.planFit)}</div></div>`:''}${data.suggestions?.length?`<div class="info-banner info-green"><div class="info-banner-icon">💡</div><div>${data.suggestions.map(s=>'• '+escapeHtml(s)).join('<br>')}</div></div>`:''}${data.avoid?.length?`<div class="info-banner info-red"><div class="info-banner-icon">🚫</div><div>${data.avoid.map(a=>'• '+escapeHtml(a)).join('<br>')}</div></div>`:''}${data.servingTip?`<div class="info-banner info-amber"><div class="info-banner-icon">⚖️</div><div>${escapeHtml(data.servingTip)}</div></div>`:''}<button class="btn btn-green add-to-log-btn">➕ הוסף ליומן היומי</button></div>`; 
+  const resultDiv=document.getElementById('analysisResult');
+  if(resultDiv){
+    resultDiv.innerHTML=html; 
+    resultDiv.style.display='block'; 
+  }
+  const addBtn=document.querySelector('.add-to-log-btn');
+  if(addBtn) addBtn.addEventListener('click',()=>addToLog(data)); 
+  _lastAnalysis=data; 
+}
+function renderAnalysisError(msg){ 
+  const resultDiv=document.getElementById('analysisResult');
+  if(resultDiv){
+    resultDiv.innerHTML=`<div class="error-card"><div class="error-card-icon">📸</div><div><div class="error-card-title">הניתוח נכשל</div><div class="error-card-msg">${escapeHtml(msg)}</div><button class="error-card-retry" id="retryAnalysisBtn">🔄 נסה שוב</button></div></div>`; 
+    resultDiv.style.display='block'; 
+  }
+  const retryBtn=document.getElementById('retryAnalysisBtn');
+  if(retryBtn) retryBtn.addEventListener('click',analyzeFood); 
+}
+function refreshAnalysis(){ if(_lastAnalysis){ renderAnalysis(_lastAnalysis); showToast('info','תוצאה קודמת','התוצאה הוצגה מחדש'); } else { showToast('warn','אין תוצאה','נתח ארוחה קודם'); } }
+
+// ── SMART MEAL SUGGESTION ──
+function suggestSmartMeal(){
+  const remainingCal = getTarget() - state.mealLog.reduce((s,m)=>s+(m.calories||0),0);
+  const remainingProtein = 120 - state.mealLog.reduce((s,m)=>s+(m.protein||0),0);
+  const remainingCarbs = 250 - state.mealLog.reduce((s,m)=>s+(m.carbs||0),0);
+  const remainingFat = 80 - state.mealLog.reduce((s,m)=>s+(m.fat||0),0);
+  
+  let suggestion = '';
+  if(remainingCal <= 0){
+    suggestion = '🎯 השגת את יעד הקלוריות שלך להיום! אולי תוכל להוסיף ארוחה מחר?';
+  } else if(remainingProtein > 30 && remainingCal > 200){
+    suggestion = `🍗 חסר לך ${remainingProtein}g חלבון. נסה: חזה עוף (150g = 250 קלוריות, 35g חלבון), טונה (100g = 130 קלוריות, 25g חלבון), או 3 ביצים (240 קלוריות, 18g חלבון)`;
+  } else if(remainingCarbs > 80 && remainingCal > 200){
+    suggestion = `🌾 חסרים לך ${remainingCarbs}g פחמימות. נסה: אורז מלא (100g = 130 קלוריות, 28g פחמימות), קינואה (100g = 120 קלוריות, 21g פחמימות), או בטטה (150g = 130 קלוריות, 30g פחמימות)`;
+  } else if(remainingFat > 30 && remainingCal > 150){
+    suggestion = `🥑 חסרים לך ${remainingFat}g שומן בריא. נסה: אבוקדו חצי (120 קלוריות, 10g שומן), כף שמן זית (120 קלוריות, 14g שומן), או 10 שקדים (70 קלוריות, 6g שומן)`;
+  } else {
+    suggestion = `🍽️ נשארו לך ${remainingCal} קלוריות. נסה: יוגורט יווני עם פירות, שייק חלבון, או סלט עם טחינה`;
+  }
+  
+  showModal({
+    icon:'💡',
+    title:'הצעה לארוחה',
+    desc:suggestion,
+    confirmLabel:'👍 תודה',
+    onConfirm:()=>{}
+  });
+}
+
+// ── LOG ──
+function addToLog(data){ let a=data||_lastAnalysis; if(!a) return; if(state.mealLog.length>=MEAL_CAP) state.mealLog=state.mealLog.slice(-(MEAL_CAP-1));
+  state.mealLog.push({id:Date.now(),dishName:a.dishName||'ארוחה',calories:a.totalCalories||0,protein:a.protein||0,carbs:a.carbs||0,fat:a.fat||0,time:new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}),image:state.imagePreview}); saveToLocalStorage(); _lastAnalysis=null; clearImage(); const textInput=document.getElementById('textInput'); if(textInput) textInput.value=''; const resultDiv=document.getElementById('analysisResult'); if(resultDiv) resultDiv.style.display='none'; renderLog(); switchTab('log'); showToast('success','נוסף ליומן!',`${a.dishName} — ${a.totalCalories} קל'`); updateStatusDot(); }
+function removeFromLog(id){ let meal=state.mealLog.find(x=>x.id===id); showModal({icon:'🍽️',title:'מחיקת ארוחה',desc:`למחוק "${meal?.dishName||'ארוחה'}"?`,confirmLabel:'🗑️ כן, מחק',onConfirm:()=>{ state.mealLog=state.mealLog.filter(x=>x.id!==id); saveToLocalStorage(); renderLog(); showToast('success','נמחק','הארוחה הוסרה'); updateStatusDot(); } }); }
+function renderLog(){ 
+  let total={cal:0,protein:0,carbs:0,fat:0}; 
+  state.mealLog.forEach(m=>{ total.cal+=m.calories||0; total.protein+=m.protein||0; total.carbs+=m.carbs||0; total.fat+=m.fat||0; }); 
+  let target=getTarget(), pct=Math.min(total.cal/target,1), offset=314-(pct*314), ringColor=pct>0.9?'var(--red)':pct>0.7?'var(--amber)':'var(--green)'; 
+  const ringCircle=document.getElementById('ringCircle');
+  const ringConsumed=document.getElementById('ringConsumed');
+  const ringTarget=document.getElementById('ringTarget');
+  const totalCal=document.getElementById('totalCal');
+  const remainCal=document.getElementById('remainCal');
+  const targetCal=document.getElementById('targetCal');
+  const proteinVal=document.getElementById('proteinVal');
+  const carbsVal=document.getElementById('carbsVal');
+  const fatVal=document.getElementById('fatVal');
+  const proteinBar=document.getElementById('proteinBar');
+  const carbsBar=document.getElementById('carbsBar');
+  const fatBar=document.getElementById('fatBar');
+  if(ringCircle) ringCircle.style.strokeDashoffset=offset;
+  if(ringCircle) ringCircle.style.stroke=ringColor;
+  if(ringConsumed) ringConsumed.textContent=total.cal;
+  if(ringTarget) ringTarget.textContent=`מתוך ${target} קל'`;
+  if(totalCal) totalCal.textContent=total.cal+' קל\'';
+  if(remainCal) remainCal.textContent=Math.max(0,target-total.cal)+' קל\'';
+  if(targetCal) targetCal.textContent=target+' קל\'';
+  if(proteinVal) proteinVal.textContent=total.protein+'g';
+  if(carbsVal) carbsVal.textContent=total.carbs+'g';
+  if(fatVal) fatVal.textContent=total.fat+'g';
+  if(proteinBar) proteinBar.style.width=Math.min(total.protein/150*100,100)+'%';
+  if(carbsBar) carbsBar.style.width=Math.min(total.carbs/250*100,100)+'%';
+  if(fatBar) fatBar.style.width=Math.min(total.fat/80*100,100)+'%';
+  
+  const warningEl = document.getElementById('logLimitWarning');
+  if(warningEl){
+    if(state.mealLog.length >= MEAL_CAP-2) warningEl.style.display = 'block';
+    else warningEl.style.display = 'none';
+  }
+  
+  let logList=document.getElementById('logList'); 
+  if(!logList) return;
+  if(!state.mealLog.length){ 
+    logList.innerHTML='<div class="empty"><div class="empty-icon">🍽️</div><div class="empty-title">היומן ריק</div><div class="empty-desc">נתח ארוחה בלשונית "סריקה"<br>ולחץ "הוסף ליומן"</div></div>'; 
+    return; 
+  } 
+  logList.innerHTML=state.mealLog.map(m=>`<div class="log-item"><div class="log-thumb">${m.image?`<img src="${m.image}" alt="${escapeHtml(m.dishName)}">`:'🍽️'}</div><div class="log-body"><div class="log-name">${escapeHtml(m.dishName)}</div><div class="log-time">${m.time||'--:--'}</div><div class="log-tags"><span class="tag tag-amber">${m.calories} קל'</span><span class="tag tag-blue">${m.protein}g חלבון</span><span class="tag tag-purple">${m.carbs}g פחמי'</span></div></div><div class="log-actions"><button class="log-edit" data-log-id="${m.id}">✏️</button><button class="log-del" data-log-id="${m.id}">🗑️</button></div></div>`).join(''); 
+  logList.querySelectorAll('.log-del').forEach(btn=>btn.addEventListener('click',()=>removeFromLog(Number(btn.dataset.logId)))); 
+  logList.querySelectorAll('.log-edit').forEach(btn=>btn.addEventListener('click',()=>{
+    const meal = state.mealLog.find(m => m.id === Number(btn.dataset.logId));
+    if(meal) showEditModal(meal);
+  }));
+}
+
+// ── WEIGHT ──
+function addWeightEntry(){ 
+  const inputEl=document.getElementById('weightInput');
+  if(!inputEl) return;
+  let val=parseFloat(inputEl.value); 
+  if(!val||val<20||val>400){ 
+    showToast('warn','משקל לא תקין','הזן בין 20 ל-400'); 
+    const btn=document.getElementById('addWeightBtn');
+    if(btn) shakeElement(btn); 
+    return; 
+  } 
+  if(state.weightLog.length>=365) state.weightLog=state.weightLog.slice(-364);
+  state.weightLog.push({id:Date.now(),value:val,date:new Date().toLocaleDateString('he-IL',{day:'2-digit',month:'2-digit'}),dateKey:todayKey()}); 
+  inputEl.value=''; 
+  saveToLocalStorage(); 
+  renderWeightLog(); 
+  showToast('success','נשמר!',`משקל ${val} ק"ג נרשם`); 
+  updateStatusDot();
+}
+function removeWeightEntry(id){ let e=state.weightLog.find(w=>w.id===id); showModal({icon:'⚖️',title:'מחיקת רשומת משקל',desc:`למחוק ${e?e.value+' ק"ג ('+e.date+')':'רשומה זו'}?`,confirmLabel:'🗑️ כן, מחק',onConfirm:()=>{ state.weightLog=state.weightLog.filter(w=>w.id!==id); saveToLocalStorage(); renderWeightLog(); showToast('success','נמחק','הרשומה הוסרה'); } }); }
+
+// ── BAR CHART ──
+function renderBarChart(metric){
+  _activeMetric = metric;
+  const chart = document.getElementById('barChart');
+  const legend = document.getElementById('barLegend');
+  if(!chart) return;
+
+  document.querySelectorAll('.chart-tab').forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.metric === metric);
+  });
+
+  const DAYS = 14;
+  const days = [];
+  const today = new Date();
+  for(let i = DAYS-1; i >= 0; i--){
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const key = d.toISOString().slice(0,10);
+    const dayLabel = d.toLocaleDateString('he-IL', {day:'2-digit', month:'2-digit'});
+    const isToday = (i === 0);
+    days.push({key, label: dayLabel, isToday});
+  }
+
+  let bars = [], color = '#10b981', unit = '', maxVal = 1;
+
+  if(metric === 'weight'){
+    bars = days.map(d => {
+      const entries = state.weightLog.filter(w => w.dateKey === d.key);
+      const last = entries[entries.length-1];
+      return {...d, val: last ? last.value : null};
+    });
+    color = '#10b981'; unit = 'ק"ג';
+    const vals = bars.map(b => b.val).filter(v => v !== null);
+    if(vals.length) maxVal = Math.max(...vals) * 1.05;
+    if(legend) legend.innerHTML = `<div class="bar-legend-item"><div class="bar-legend-dot" style="background:#10b981"></div>משקל (ק"ג)</div>`;
+
+  } else if(metric === 'calories'){
+    bars = days.map(d => {
+      const cal = state.mealLog.filter(m => new Date(m.id).toISOString().slice(0,10) === d.key).reduce((s,m) => s + (m.calories||0), 0);
+      return {...d, val: cal, target: getTarget()};
+    });
+    color = '#f59e0b'; unit = 'קל\'';
+    const vals = bars.map(b => b.val).filter(v => v > 0);
+    if(vals.length) maxVal = Math.max(...vals, getTarget()) * 1.1;
+    else maxVal = getTarget() * 1.1;
+    if(legend) legend.innerHTML = `<div class="bar-legend-item"><div class="bar-legend-dot" style="background:#f59e0b"></div>קלוריות יומיות</div><div class="bar-legend-item"><div class="bar-legend-dot" style="background:rgba(255,255,255,0.2);border:1px dashed rgba(255,255,255,0.4)"></div>יעד: ${getTarget()} קל'</div>`;
+
+  } else if(metric === 'steps'){
+    bars = days.map(d => {
+      const act = state.activity[d.key];
+      return {...d, val: act ? (act.steps || 0) : 0, goal: act ? (act.stepsGoal || 10000) : 10000};
+    });
+    color = '#3b82f6'; unit = 'צעדים';
+    const vals = bars.map(b => b.val).filter(v => v > 0);
+    if(vals.length) maxVal = Math.max(...vals, 10000) * 1.1;
+    else maxVal = 11000;
+    if(legend) legend.innerHTML = `<div class="bar-legend-item"><div class="bar-legend-dot" style="background:#3b82f6"></div>צעדים יומיים</div>`;
+  }
+
+  const hasData = bars.some(b => b.val !== null && b.val > 0);
+  if(!hasData && metric === 'weight'){
+    chart.innerHTML = '<div style="width:100%;text-align:center;padding:24px;color:var(--text3);font-size:13px">⚖️ אין נתוני משקל עדיין</div>';
+    return;
+  }
+  if(!hasData){
+    chart.innerHTML = '<div style="width:100%;text-align:center;padding:24px;color:var(--text3);font-size:13px">אין נתונים ל-14 הימים האחרונים</div>';
+    return;
+  }
+
+  const MAX_HEIGHT = 90;
+  chart.innerHTML = bars.map(b => {
+    const hasVal = (b.val !== null && b.val > 0);
+    const h = hasVal ? Math.max(4, Math.round((b.val / maxVal) * MAX_HEIGHT)) : 0;
+    let barColor = b.isToday ? '#34d399' : color;
+    
+    if(metric === 'calories' && hasVal){
+      barColor = b.val > b.target * 1.1 ? '#ef4444' : (b.val >= b.target * 0.85 ? '#10b981' : '#f59e0b');
+    }
+    if(metric === 'steps' && hasVal){
+      barColor = b.val >= b.goal * 0.8 ? '#10b981' : '#3b82f6';
+    }
+    
+    const label = hasVal ? (metric === 'weight' ? b.val : (metric === 'steps' ? formatNumber(b.val) : b.val)) : '-';
+    return `<div class="bar-col">
+      <div class="bar-val">${hasVal ? label : ''}</div>
+      <div class="bar-fill" style="height:${h}px;background:${hasVal ? barColor : 'transparent'};opacity:${b.isToday ? 1 : 0.75}" title="${b.label}: ${hasVal ? b.val + ' ' + unit : 'אין נתונים'}"></div>
+      <div class="bar-date" style="color:${b.isToday ? 'var(--green)' : 'var(--text3)'}${b.isToday ? ';font-weight:800' : ''}">${b.label}${b.isToday ? '\n●' : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function switchChartMetric(metric){
+  renderBarChart(metric);
+}
+
+function renderWeightLog(){ 
+  let logs = state.weightLog;
+  
+  const currentCard = document.getElementById('currentWeightCard');
+  if(logs.length > 0){
+    const lastWeight = logs[logs.length-1];
+    const currentVal = document.getElementById('currentWeightValue');
+    const currentDate = document.getElementById('currentWeightDate');
+    if(currentVal) currentVal.textContent = lastWeight.value;
+    if(currentDate) currentDate.textContent = `עודכן לאחרונה ב-${lastWeight.date}`;
+    if(currentCard) currentCard.style.display = 'block';
+  } else {
+    if(currentCard) currentCard.style.display = 'none';
+  }
+
+  const chartCard = document.getElementById('weightChartCard');
+  if(!logs.length && !state.mealLog.length && !Object.keys(state.activity).length){
+    if(chartCard) chartCard.style.display = 'none';
+    const weightList = document.getElementById('weightList');
+    if(weightList) weightList.innerHTML = '<div class="empty"><div class="empty-icon">⚖️</div><div class="empty-title">אין רשומות משקל</div><div class="empty-desc">הזן את המשקל שלך כל יום</div></div>';
+    return;
+  }
+  if(chartCard) chartCard.style.display = 'block';
+
+  if(logs.length >= 2){
+    const first = logs[0].value;
+    const last = logs[logs.length-1].value;
+    const diff = (last - first).toFixed(1);
+    const wStart = document.getElementById('wStart');
+    const wNow = document.getElementById('wNow');
+    const wDiff = document.getElementById('wDiff');
+    if(wStart) wStart.textContent = first + ' ק"ג';
+    if(wNow) wNow.textContent = last + ' ק"ג';
+    if(wDiff){
+      wDiff.textContent = diff == 0 ? 'ללא שינוי' : (diff > 0 ? '+' : '') + diff + ' ק"ג';
+      wDiff.style.color = diff < 0 ? 'var(--green)' : (diff > 0 ? 'var(--red)' : 'var(--text2)');
+    }
+  } else if(logs.length === 1){
+    const wStart = document.getElementById('wStart');
+    const wNow = document.getElementById('wNow');
+    const wDiff = document.getElementById('wDiff');
+    if(wStart) wStart.textContent = logs[0].value + ' ק"ג';
+    if(wNow) wNow.textContent = logs[0].value + ' ק"ג';
+    if(wDiff){
+      wDiff.textContent = '--';
+      wDiff.style.color = 'var(--text2)';
+    }
+  }
+
+  renderBarChart(_activeMetric);
+
+  const weightList = document.getElementById('weightList');
+  if(weightList){
+    if(!logs.length){
+      weightList.innerHTML = '<div class="empty"><div class="empty-icon">⚖️</div><div class="empty-title">אין רשומות משקל</div><div class="empty-desc">הזן את המשקל שלך כל יום</div></div>';
+      return;
+    }
+    weightList.innerHTML = [...logs].reverse().map(w => `
+      <div class="weight-item-card">
+        <div>
+          <div class="weight-value">${w.value} <span>ק"ג</span></div>
+          <div class="weight-date">${w.date}</div>
+        </div>
+        <button class="weight-delete" data-weight-id="${w.id}">🗑️</button>
+      </div>
+    `).join('');
+    weightList.querySelectorAll('.weight-delete').forEach(btn => {
+      btn.addEventListener('click', () => removeWeightEntry(Number(btn.dataset.weightId)));
+    });
+  }
+}
+
+// ── ACTIVITY ──
+function getDay(){
+  let key = todayKey();
+  if(!state.activity[key]){
+    let prevGoal = 10000;
+    const keys = Object.keys(state.activity).sort();
+    if(keys.length > 0) prevGoal = state.activity[keys[keys.length-1]].stepsGoal || 10000;
+    state.activity[key] = {steps:0, water:0, stepsGoal: prevGoal};
+  }
+  return state.activity[key];
+}
+
+function stepsCalc(steps, weight){
+  const km = steps * 0.00075;
+  const hours = km / 5;
+  return Math.round(3.5 * weight * hours);
+}
+
+function addSteps(){ 
+  const inputEl = document.getElementById('stepsInput');
+  if(!inputEl) return;
+  let val = parseInt(inputEl.value);
+  if(!val || val < 1){
+    showToast('warn','מספר לא תקין','הזן צעדים >0');
+    const btn = document.getElementById('addStepsBtn');
+    if(btn) shakeElement(btn);
+    return;
+  }
+  let day = getDay();
+  day.steps = Math.min((day.steps || 0) + val, 999999);
+  inputEl.value = '';
+  saveToLocalStorage();
+  renderActivity();
+  showToast('success','צעדים נוספו!',val.toLocaleString()+' צעדים');
+  updateStatusDot();
+}
+function quickAddSteps(steps){ let day = getDay(); day.steps = Math.min((day.steps||0)+steps,999999); saveToLocalStorage(); renderActivity(); updateStatusDot(); }
+function resetStepsConfirm(){ showModal({ icon:'👟', title:'איפוס צעדים יומי', desc:'האם אתה בטוח שברצונך לאפס את כל הצעדים להיום?', confirmLabel:'✅ כן, אפס', onConfirm:()=>{ getDay().steps=0; saveToLocalStorage(); renderActivity(); showToast('success','אופס!','מד הצעדים אופס'); updateStatusDot(); } }); }
+function resetWaterConfirm(){ showModal({ icon:'💧', title:'איפוס מד מים', desc:'האם אתה בטוח שברצונך לאפס את צריכת המים להיום?', confirmLabel:'✅ כן, אפס', onConfirm:()=>{ getDay().water=0; saveToLocalStorage(); renderActivity(); showToast('success','אופס!','מד המים אופס'); } }); }
+function updateStepsGoal(){ 
+  const inputEl = document.getElementById('stepsGoalInput');
+  if(!inputEl) return;
+  let val = parseInt(inputEl.value);
+  if(val && val >= 1000){
+    getDay().stepsGoal = val;
+    saveToLocalStorage();
+    renderActivity();
+  }
+}
+function addWater(ml){ let day = getDay(); day.water = Math.min((day.water||0)+ml,5000); saveToLocalStorage(); renderActivity(); updateStatusDot(); }
+
+function calcStreak(){
+  let streak = 0;
+  const today = new Date();
+  for(let i = 0; i < 30; i++){
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const key = d.toISOString().slice(0,10);
+    const day = state.activity[key];
+    if(!day){
+      if(i === 0) continue;
+      else break;
+    }
+    const goal = day.stepsGoal || 10000;
+    if((day.steps || 0) >= goal * 0.8) streak++;
+    else break;
+  }
+  return streak;
+}
+
+function renderWeeklySummary(){
+  const today = new Date();
+  let weekSteps = 0, weekWater = 0, daysCount = 0;
+  for(let i=0; i<7; i++){
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const key = d.toISOString().slice(0,10);
+    const day = state.activity[key];
+    if(day){
+      weekSteps += day.steps || 0;
+      weekWater += day.water || 0;
+      daysCount++;
+    }
+  }
+  const last7DaysCal = state.mealLog.slice(-7).reduce((s,m)=>s+(m.calories||0),0);
+  const avgCal = daysCount ? Math.round(last7DaysCal / daysCount) : 0;
+  const avgSteps = daysCount ? Math.round(weekSteps / daysCount) : 0;
+  const avgWater = daysCount ? Math.round(weekWater / daysCount) : 0;
+  
+  const weeklySummary = document.getElementById('weeklySummary');
+  if(weeklySummary){
+    weeklySummary.innerHTML = `
+      <div class="weekly-summary-item"><div class="weekly-summary-val">${formatNumber(avgSteps)}</div><div class="weekly-summary-label">ממוצע צעדים</div></div>
+      <div class="weekly-summary-item"><div class="weekly-summary-val">${avgWater}ml</div><div class="weekly-summary-label">ממוצע מים</div></div>
+      <div class="weekly-summary-item"><div class="weekly-summary-val">${avgCal}</div><div class="weekly-summary-label">ממוצע קלוריות</div></div>
+    `;
+  }
+}
+
+// FIX #2: Improved date display for streak - shows DD/MM format
+function renderActivity(){
+  let day = getDay(), steps = day.steps || 0, goal = day.stepsGoal || 10000, water = day.water || 0, weight = state.profile.weight || 80;
+  const stepsGoalInput = document.getElementById('stepsGoalInput');
+  if(stepsGoalInput) stepsGoalInput.value = goal;
+  const set = (id,v) => { const e = document.getElementById(id); if(e) e.textContent = v; };
+  set('stepsCount', formatNumber(steps));
+  set('stepsGoalLabel', 'יעד: '+formatNumber(goal)+' צעדים');
+  set('stepsGoalEnd', formatNumber(goal));
+  const sp = document.getElementById('stepsPbar');
+  if(sp) sp.style.width = Math.min(steps/goal*100,100)+'%';
+  let burned = stepsCalc(steps, weight);
+  set('burnedCal', formatNumber(burned));
+  set('burnedDetail', steps>0 ? formatNumber(steps)+' צעדים ≈ '+(steps*0.00075).toFixed(1)+' ק"מ' : 'הוסף צעדים לחישוב');
+  let cups = 10, filled = Math.min(Math.round(water/250), cups);
+  const wm = document.getElementById('waterMeter');
+  if(wm) wm.innerHTML = Array.from({length:cups}, (_,i)=>`<div class="water-cup ${i<filled?'filled':''}" onclick="addWater(250)"><div class="water-cup-fill" style="height:${i<filled?100:0}%"></div></div>`).join('');
+  set('waterAmount', formatNumber(water));
+  set('streakNum', calcStreak());
+
+  const thirtyDays = [];
+  const todayDate = new Date();
+  for(let i=29; i>=0; i--){
+    const d = new Date(todayDate);
+    d.setDate(todayDate.getDate() - i);
+    const key = d.toISOString().slice(0,10);
+    const dayData = state.activity[key];
+    const done = dayData && (dayData.steps || 0) >= (dayData.stepsGoal || 10000) * 0.8;
+    const isToday = (i === 0);
+    // FIX #2: Show date as DD/MM instead of just day number
+    const dateLabel = d.toLocaleDateString('he-IL', {day:'2-digit', month:'2-digit'});
+    thirtyDays.push({key, done, isToday, dateLabel});
+  }
+  
+  const container = document.getElementById('streakDays');
+  if(container){
+    container.innerHTML = thirtyDays.map(d => 
+      `<div class="streak-day ${d.done ? 'done' : ''} ${d.isToday ? 'today' : ''}" data-date-key="${d.key}" data-day-num="${d.dateLabel}">
+         <span>${d.dateLabel}</span>
+         <span>${d.done ? '✓' : d.isToday ? '●' : '○'}</span>
+       </div>`
+    ).join('');
+    container.querySelectorAll('.streak-day').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const dateKey = el.dataset.dateKey;
+        const dayNum = el.dataset.dayNum;
+        if(dateKey) showDayDetails(dateKey, dayNum, false);
+      });
+    });
+  }
+  
+  renderWeeklySummary();
+
+  // Score Ring removed as requested
+}
+
+// ── MEAL PLAN & RESEARCH ──
+async function generateMealPlan(){ let plan=PLANS.find(p=>p.id===state.plan), target=getTarget(); setLoading('plan',true); const planResult=document.getElementById('planResult'); if(planResult) planResult.innerHTML=''; try{ let planData; if(apiKey){ let prompt=`You are an Israeli dietitian. Create a meal plan. Plan: ${plan.label} | Calories: ${target}kcal | Profile: ${state.profile.weight}kg, ${state.profile.height}cm. All meal names and foods MUST be in Hebrew. Return ONLY valid JSON: {"meals":[{"time":"07:30","name":"ארוחת בוקר","icon":"🌅","foods":["מזון 1","מזון 2"],"calories":320,"protein":18,"tip":"טיפ"}],"totalCalories":${target},"waterLiters":2.5,"avoidToday":["פריט"],"generalTip":"טיפ"}`; planData=await callClaude([{role:'user',content:prompt}],1500); } else { await new Promise(r=>setTimeout(r,1500)); planData=getDemoMealPlan(plan.label,target); } renderMealPlan(planData); } catch(e){ if(e.name!=='AbortError' && planResult) planResult.innerHTML=`<div class="error-card"><div class="error-card-icon">📋</div><div><div class="error-card-title">לא הצלחנו ליצור תוכנית</div><div class="error-card-msg">${escapeHtml(e.message)}</div><button class="error-card-retry" id="retryPlanBtn">🔄 נסה שוב</button></div></div>`; const retryBtn=document.getElementById('retryPlanBtn'); if(retryBtn) retryBtn.addEventListener('click',generateMealPlan); } setLoading('plan',false); }
+function renderMealPlan(data){ if(!data.meals){ const planResult=document.getElementById('planResult'); if(planResult) planResult.innerHTML='<div class="error-card"><div class="error-card-icon">📋</div><div><div class="error-card-title">שגיאה בפורמט</div><button class="error-card-retry" id="retryPlanBtn">🔄 נסה שוב</button></div></div>'; const retryBtn=document.getElementById('retryPlanBtn'); if(retryBtn) retryBtn.addEventListener('click',generateMealPlan); return; } let html=`<div class="card" style="display:flex;justify-content:space-around;text-align:center;padding:14px"><div><div style="font-size:22px;font-weight:900;color:var(--amber)">${data.totalCalories||0}</div><div style="font-size:11px;color:var(--text3)">קלוריות</div></div><div style="width:1px;background:var(--border)"></div><div><div style="font-size:22px;font-weight:900;color:var(--blue)">${data.waterLiters||2.5}L</div><div style="font-size:11px;color:var(--text3)">מים</div></div><div style="width:1px;background:var(--border)"></div><div><div style="font-size:22px;font-weight:900;color:var(--green)">${data.meals.length}</div><div style="font-size:11px;color:var(--text3)">ארוחות</div></div></div>`; html+=data.meals.map(m=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div><div class="meal-time-badge">${m.icon||'🍽️'} ${m.time||'--:--'}</div><div style="font-size:16px;font-weight:800">${escapeHtml(m.name)}</div></div><div><div style="font-size:20px;font-weight:900;color:var(--amber)">${m.calories||0}</div><div style="font-size:10px;color:var(--text3)">קל'</div></div></div><div class="meal-foods">${(m.foods||[]).map(f=>`<div class="meal-food-item"><div class="meal-food-dot"></div>${escapeHtml(f)}</div>`).join('')}</div>${m.tip?`<div class="meal-tip">💡 ${escapeHtml(m.tip)}</div>`:''}</div>`).join(''); if(data.avoidToday?.length) html+=`<div class="card" style="background:rgba(239,68,68,.05)"><div class="card-title" style="color:var(--red);font-size:14px">🚫 להימנע היום</div>${data.avoidToday.map(a=>`<div>• ${escapeHtml(a)}</div>`).join('')}</div>`; if(data.generalTip) html+=`<div class="info-banner info-blue"><div class="info-banner-icon">⭐</div><div><strong>טיפ היום:</strong> ${escapeHtml(data.generalTip)}</div></div>`; const planResult=document.getElementById('planResult'); if(planResult) planResult.innerHTML=html; }
+async function generateResearch(){ let plan=PLANS.find(p=>p.id===state.plan); setLoading('research',true); const researchResult=document.getElementById('researchResult'); if(researchResult) researchResult.innerHTML=''; try{ let researchData; if(apiKey){ let prompt=`Research the "${plan.label}" diet scientifically. All text values MUST be in Hebrew. Return ONLY valid JSON: {"summary":"סיכום","topFoods":[{"name":"שם","benefit":"יתרון","calories100g":100,"emoji":"🥗"}],"avoidFoods":[{"name":"שם","reason":"סיבה","emoji":"🍕"}],"scientificTips":["טיפ"],"mealTiming":"תזמון","myths":[{"myth":"מיתוס","truth":"אמת"}],"weeklyTip":"טיפ"}`; researchData=await callClaude([{role:'user',content:prompt}],1500); } else { await new Promise(r=>setTimeout(r,1500)); researchData=getDemoResearch(plan.id); } renderResearch(researchData); } catch(e){ if(e.name!=='AbortError' && researchResult) researchResult.innerHTML=`<div class="error-card"><div class="error-card-icon">🔬</div><div><div class="error-card-title">המחקר נכשל</div><div class="error-card-msg">${escapeHtml(e.message)}</div><button class="error-card-retry" id="retryResearchBtn">🔄 נסה שוב</button></div></div>`; const retryBtn=document.getElementById('retryResearchBtn'); if(retryBtn) retryBtn.addEventListener('click',generateResearch); } setLoading('research',false); }
+function renderResearch(data){ let html=''; if(data.summary) html+=`<div class="card"><div class="card-title">📖 סיכום מחקרי</div><div style="font-size:14px;line-height:1.8;color:var(--text2)">${escapeHtml(data.summary)}</div></div>`; if(data.topFoods?.length) html+=`<div class="card"><div class="card-title" style="color:var(--green)">✅ מזונות מומלצים</div>${data.topFoods.map(f=>`<div class="research-food-row"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:24px">${f.emoji||'🥗'}</span><div><div class="research-food-name">${escapeHtml(f.name)}</div><div class="research-food-benefit">${escapeHtml(f.benefit)}</div></div></div><span class="tag tag-green">${f.calories100g} קל'/100g</span></div>`).join('')}</div>`; if(data.avoidFoods?.length) html+=`<div class="card"><div class="card-title" style="color:var(--red)">🚫 מה להימנע</div>${data.avoidFoods.map(f=>`<div class="research-food-row"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:24px">${f.emoji||'❌'}</span><div><div class="research-food-name">${escapeHtml(f.name)}</div><div class="research-food-benefit">${escapeHtml(f.reason)}</div></div></div></div>`).join('')}</div>`; if(data.mealTiming) html+=`<div class="info-banner info-amber"><div class="info-banner-icon">⏰</div><div><strong>תזמון ארוחות:</strong> ${escapeHtml(data.mealTiming)}</div></div>`;
+  if(data.scientificTips?.length) html+=`<div class="card"><div class="card-title">🧪 טיפים מבוססי מחקר</div>${data.scientificTips.map(t=>`<div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--text2)">🔹 ${escapeHtml(t)}</div>`).join('')}</div>`; if(data.myths?.length) html+=`<div class="card"><div class="card-title">💥 מיתוסים ועובדות</div>${data.myths.map(m=>`<div class="myth-card"><div class="myth-false">❌ מיתוס: ${escapeHtml(m.myth)}</div><div class="myth-true">✅ אמת: ${escapeHtml(m.truth)}</div></div>`).join('')}</div>`; if(data.weeklyTip) html+=`<div class="info-banner info-green"><div class="info-banner-icon">⭐</div><div><strong>טיפ השבוע:</strong> ${escapeHtml(data.weeklyTip)}</div></div>`; const researchResult=document.getElementById('researchResult'); if(researchResult) researchResult.innerHTML=html||'<div class="empty">🔬 אין נתונים</div>'; }
+function setLoading(section,isLoading){ 
+  if(section==='scan'){ 
+    const loadingDiv=document.getElementById('scanLoading');
+    const analyzeBtn=document.getElementById('analyzeBtn');
+    if(loadingDiv) loadingDiv.style.display=isLoading?'block':'none'; 
+    if(analyzeBtn) analyzeBtn.disabled=isLoading; 
+    if(analyzeBtn) analyzeBtn.textContent=isLoading?'⏳ מנתח...':'🔍 נתח עכשיו'; 
+  } else if(section==='plan'){ 
+    const loadingDiv=document.getElementById('planLoading');
+    const planBtn=document.getElementById('planBtn');
+    if(loadingDiv) loadingDiv.style.display=isLoading?'block':'none'; 
+    if(planBtn) planBtn.disabled=isLoading; 
+    if(planBtn) planBtn.textContent=isLoading?'⏳ מכין תוכנית...':'✨ צור תוכנית'; 
+  } else if(section==='research'){ 
+    const loadingDiv=document.getElementById('researchLoading');
+    const researchBtn=document.getElementById('researchBtn');
+    if(loadingDiv) loadingDiv.style.display=isLoading?'block':'none'; 
+    if(researchBtn) researchBtn.disabled=isLoading; 
+    if(researchBtn) researchBtn.textContent=isLoading?'⏳ חוקר...':'🔬 הפעל מחקר'; 
+  } 
+}
+
+// ── INIT ──
+function init(){
+  loadApiKey(); loadFromLocalStorage(); renderPlanStrip(); syncProfileInputs(); updateProfile(); renderLog(); renderWeightLog(); renderActivity(); showTipOfDay(); updateStatusDot();
+  
+  const ev = (id, e, fn) => { const el = document.getElementById(id); if(el) el.addEventListener(e, fn); };
+  ev('profileToggleBtn','click',toggleProfile);
+  ev('pWeight','input',debounce(updateProfile,400));
+  ev('pHeight','input',debounce(updateProfile,400));
+  ev('pAge','input',debounce(updateProfile,400));
+  ev('pGender','change',updateProfile);
+  ev('customTarget','input',debounce(updateProfile,400));
+  ev('bmrInfo','click',showBmrInfo);
+  ev('saveApiKeyBtn','click',saveApiKey);
+  ev('removeApiKeyBtn','click',removeApiKey);
+  ev('getApiKeyBtn','click',showApiInfo);
+  ev('plansInfoTrigger','click',showPlansInfoModal);
+  ev('cameraBtn','click',()=>{ const ci=document.getElementById('cameraInput'); if(ci) ci.click(); });
+  ev('galleryBtn','click',()=>{ const gi=document.getElementById('galleryInput'); if(gi) gi.click(); });
+  ev('cameraInput','change',(e)=>handleFile(e.target));
+  ev('galleryInput','change',(e)=>handleFile(e.target));
+  ev('clearImageBtn','click',clearImage);
+  ev('analyzeBtn','click',analyzeFood);
+  ev('suggestMealBtn','click',suggestSmartMeal);
+  ev('addWeightBtn','click',addWeightEntry);
+  ev('addStepsBtn','click',addSteps);
+  ev('resetStepsBtn','click',resetStepsConfirm);
+  ev('stepsGoalInput','input',debounce(updateStepsGoal,400));
+  ev('resetWaterBtn','click',resetWaterConfirm);
+  ev('planBtn','click',generateMealPlan);
+  ev('researchBtn','click',generateResearch);
+  
+  document.querySelectorAll('.quick-step-btn').forEach(btn=>btn.addEventListener('click',()=>quickAddSteps(Number(btn.dataset.steps))));
+  document.querySelectorAll('[data-water]').forEach(btn=>btn.addEventListener('click',()=>addWater(Number(btn.dataset.water))));
+  document.querySelectorAll('.tab-btn').forEach(btn=>btn.addEventListener('click',()=>switchTab(btn.dataset.tab)));
+  
+  ev('exportDataBtn','click',exportUserData);
+  ev('backupCloudBtn','click',()=>{ showToast('info','גיבוי לענן','ניתן לשמור את קובץ הגיבוי בכל שירות ענן אישי (Google Drive, Dropbox, OneDrive)'); exportUserData(); });
+  ev('importDataBtn','click',()=>{ const input = document.createElement('input'); input.type='file'; input.accept='application/json'; input.onchange=e=>{ if(e.target.files[0]) importUserData(e.target.files[0]); }; input.click(); });
+  ev('resetAllDataBtn','click',resetAllDataConfirm);
+  ev('weightInput','keydown',e=>{ if(e.key==='Enter') addWeightEntry(); });
+  ev('stepsInput','keydown',e=>{ if(e.key==='Enter') addSteps(); });
+  ev('apiKeyInput','keydown',e=>{ if(e.key==='Enter') saveApiKey(); });
+  ev('textInput','keydown',e=>{ if(e.key==='Enter' && (e.ctrlKey || !state.imageBase64)) { e.preventDefault(); analyzeFood(); } });
+  
+  // Chart tabs
+  ev('chartTabWeight','click',()=>switchChartMetric('weight'));
+  ev('chartTabCal','click',()=>switchChartMetric('calories'));
+  ev('chartTabSteps','click',()=>switchChartMetric('steps'));
+  
+  const modalOverlay = document.getElementById('modalOverlay');
+  const editModalOverlay = document.getElementById('editModalOverlay');
+  const dayModalOverlay = document.getElementById('dayModalOverlay');
+  if(modalOverlay) modalOverlay.addEventListener('click',function(e){ if(e.target===this) closeModal(); });
+  if(editModalOverlay) editModalOverlay.addEventListener('click',function(e){ if(e.target===this) closeEditModal(); });
+  if(dayModalOverlay) dayModalOverlay.addEventListener('click',function(e){ if(e.target===this) closeDayModal(); });
+  ev('modalCancelBtn','click',closeModal);
+  ev('modalConfirmBtn','click',modalConfirm);
+  ev('editCancelBtn','click',closeEditModal);
+  ev('editSaveBtn','click',saveEditedMeal);
+  ev('dayModalCloseBtn','click',closeDayModal);
+  
+  document.addEventListener('click',function(e){
+    const panel = document.getElementById('profilePanel');
+    const btn = document.getElementById('profileToggleBtn');
+    if(panel && btn && panel.style.display !== 'none' && !panel.contains(e.target) && !btn.contains(e.target)){
+      panel.style.display = 'none';
+    }
+  });
+  
+  document.addEventListener('keydown',(e)=>{
+    if(e.ctrlKey && e.key === 'h'){ e.preventDefault(); switchTab('log'); }
+    if(e.ctrlKey && e.key === 'a'){ e.preventDefault(); switchTab('activity'); }
+    if(e.ctrlKey && e.key === 'w'){ e.preventDefault(); switchTab('weight'); }
+  });
+}
+init();
+</script>
+</body>
+</html>
